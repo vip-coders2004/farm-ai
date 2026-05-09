@@ -1,0 +1,656 @@
+{% extends 'base.html' %}
+{% block title %}Home{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ═══════════════════════════════════════════
+   HERO — Full farm illustration background
+═══════════════════════════════════════════ */
+.hero {
+  min-height: 88vh;
+  display: flex; align-items: center;
+  position: relative; overflow: hidden;
+  padding: 60px 24px;
+  background: linear-gradient(160deg, #0d2e0d 0%, #1a5c1a 45%, #2d8a2d 100%);
+}
+
+/* Animated SVG farm scene fills the right side */
+.hero-farm-bg {
+  position: absolute;
+  inset: 0; width: 100%; height: 100%;
+  pointer-events: none; z-index: 0;
+}
+
+/* Subtle grain overlay for depth */
+.hero::after {
+  content: '';
+  position: absolute; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.03'/%3E%3C/svg%3E");
+  pointer-events: none; z-index: 1;
+}
+
+.hero-content {
+  max-width: 1100px; margin: 0 auto; width: 100%;
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 60px; align-items: center;
+  position: relative; z-index: 2;
+}
+
+/* Left text column */
+.hero-left { animation: heroFadeUp .8s ease both; }
+@keyframes heroFadeUp { from{opacity:0;transform:translateY(28px)} to{opacity:1;transform:none} }
+
+.hero-tag {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: rgba(125,219,125,.15); border: 1px solid rgba(125,219,125,.35);
+  color: #a8f0a8; padding: 6px 14px; border-radius: 30px;
+  font-size: 12px; font-weight: 600; letter-spacing: .5px;
+  margin-bottom: 22px; text-transform: uppercase;
+}
+.hero-tag-dot { width:7px; height:7px; border-radius:50%; background:#69f0ae; animation:pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(1.3)} }
+
+.hero-title {
+  font-family: 'Sora', sans-serif;
+  font-size: clamp(34px, 4.2vw, 56px);
+  font-weight: 800; color: #fff;
+  line-height: 1.12; margin-bottom: 20px;
+  letter-spacing: -1px;
+}
+.hero-highlight {
+  color: #7ddb7d;
+  position: relative;
+  display: inline-block;
+}
+.hero-highlight::after {
+  content: '';
+  position: absolute; bottom: 0; left: 0; right: 0; height: 4px;
+  background: linear-gradient(90deg, #7ddb7d, #4caf50);
+  border-radius: 2px; opacity: .6;
+}
+
+.hero-sub {
+  font-size: 17px; color: rgba(255,255,255,.78);
+  margin-bottom: 32px; line-height: 1.75; max-width: 480px;
+}
+
+.hero-btns { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:40px; }
+
+/* Stats row */
+.hero-stats {
+  display: flex; align-items: center; gap: 24px;
+  padding: 18px 24px;
+  background: rgba(255,255,255,.07);
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 16px; backdrop-filter: blur(10px);
+  max-width: 420px;
+}
+.stat { text-align: center; }
+.stat-num { display:block; font-family:'Sora',sans-serif; font-size:26px; font-weight:800; color:#7ddb7d; }
+.stat-label { font-size:11px; color:rgba(255,255,255,.6); margin-top:2px; }
+.stat-sep { width:1px; height:32px; background:rgba(255,255,255,.15); }
+
+/* Right visual column — farmer illustration */
+.hero-visual {
+  position: relative;
+  display: flex; align-items: center; justify-content: center;
+  animation: heroFadeUp .8s .25s ease both;
+}
+
+.farm-illustration {
+  width: 100%; max-width: 480px;
+  filter: drop-shadow(0 24px 48px rgba(0,0,0,.4));
+}
+
+/* Floating info cards */
+.info-card {
+  position: absolute;
+  background: rgba(255,255,255,.95);
+  backdrop-filter: blur(12px);
+  border-radius: 14px; padding: 12px 16px;
+  display: flex; align-items: center; gap: 10px;
+  box-shadow: 0 8px 32px rgba(0,0,0,.2);
+  font-size: 13px; white-space: nowrap;
+  animation: floatY 3s ease-in-out infinite;
+}
+.info-card-icon { font-size: 24px; }
+.info-card b { display:block; font-weight:700; font-size:13px; color:#1a2e1a; }
+.info-card small { color:#6b7c6b; font-size:11px; }
+.ic1 { top: 6%; left: -8%; animation-delay: 0s; }
+.ic2 { bottom: 18%; right: -6%; animation-delay: 1.2s; }
+.ic3 { top: 50%; left: -10%; animation-delay: 2s; }
+@keyframes floatY { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+
+/* ═══════════════════════════════════════════
+   FEATURES SECTION
+═══════════════════════════════════════════ */
+.features-section { padding: 80px 24px; background: #fff; }
+.section-heading {
+  font-family:'Sora',sans-serif;
+  font-size: 34px; font-weight: 800;
+  color: #1a2e1a; text-align: center; margin-bottom: 10px;
+}
+.section-sub { text-align:center; color:#6b7c6b; font-size:16px; margin-bottom:48px; }
+
+.features-grid {
+  max-width: 1100px; margin: 0 auto;
+  display: grid; grid-template-columns: repeat(4,1fr); gap: 20px;
+}
+.feature-card {
+  border-radius: 20px; padding: 32px 28px;
+  text-decoration: none; display: block;
+  transition: transform .25s, box-shadow .25s;
+  position: relative; overflow: hidden;
+}
+.feature-card::before {
+  content:''; position:absolute; inset:0;
+  background: linear-gradient(135deg, rgba(255,255,255,.12), transparent);
+  pointer-events:none;
+}
+.feature-card:hover { transform: translateY(-6px); box-shadow: 0 20px 48px rgba(0,0,0,.15); }
+
+.feature-green  { background: linear-gradient(135deg,#1a5c1a,#2d8a2d); color:#fff; }
+.feature-blue   { background: linear-gradient(135deg,#1a4a8a,#2d6fd4); color:#fff; }
+.feature-orange { background: linear-gradient(135deg,#bf5c00,#e07b00); color:#fff; }
+.feature-teal   { background: linear-gradient(135deg,#00695c,#00897b); color:#fff; }
+
+.feature-icon { font-size: 48px; margin-bottom: 20px; display:block; }
+.feature-card h3 { font-family:'Sora',sans-serif; font-size:20px; font-weight:700; margin-bottom:12px; color:#fff; }
+.feature-card p  { font-size:14px; line-height:1.75; color:rgba(255,255,255,.82); margin-bottom:22px; }
+.feature-cta {
+  display:inline-flex; align-items:center; gap:6px;
+  background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.3);
+  color:#fff; padding:8px 18px; border-radius:30px;
+  font-size:13px; font-weight:600; transition:background .2s;
+}
+.feature-card:hover .feature-cta { background:rgba(255,255,255,.3); }
+
+/* ═══════════════════════════════════════════
+   HOW IT WORKS
+═══════════════════════════════════════════ */
+.how-section { padding: 80px 24px; background: #f5f7f0; }
+.steps-row {
+  display: flex; align-items: center; justify-content: center;
+  gap: 16px; flex-wrap: wrap; max-width: 800px; margin: 0 auto;
+}
+.step {
+  text-align: center; max-width: 200px;
+  background: #fff; border-radius: 20px;
+  padding: 28px 20px;
+  box-shadow: 0 4px 20px rgba(0,0,0,.06);
+  transition: transform .2s;
+}
+.step:hover { transform: translateY(-4px); }
+.step-num {
+  width: 54px; height: 54px; border-radius: 50%;
+  background: linear-gradient(135deg,#1a5c1a,#2d8a2d);
+  color: #fff; font-family:'Sora',sans-serif;
+  font-size: 22px; font-weight: 800;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 16px;
+  box-shadow: 0 6px 20px rgba(45,122,45,.35);
+}
+.step h4 { font-family:'Sora',sans-serif; font-size:16px; font-weight:700; margin-bottom:8px; color:#1a2e1a; }
+.step p   { font-size:13px; color:#6b7c6b; line-height:1.6; }
+.step-arrow { font-size:30px; color:#2d8a2d; opacity:.5; }
+
+/* ═══════════════════════════════════════════
+   TESTIMONIALS
+═══════════════════════════════════════════ */
+.testimonials-section { padding: 80px 24px; background:#fff; }
+.testimonials-grid {
+  max-width:1100px; margin:0 auto;
+  display:grid; grid-template-columns:repeat(3,1fr); gap:24px;
+}
+.tcard {
+  background: #f5f7f0; border-radius:20px; padding:28px;
+  border-left: 4px solid #2d8a2d;
+  transition: transform .2s, box-shadow .2s;
+}
+.tcard:hover { transform:translateY(-4px); box-shadow:0 12px 32px rgba(0,0,0,.08); }
+.tcard-quote { font-size:36px; color:#2d8a2d; line-height:1; margin-bottom:12px; }
+.tcard p { font-size:15px; color:#2a3a2a; line-height:1.75; margin-bottom:18px; font-style:italic; }
+.tcard-farmer { display:flex; align-items:center; gap:12px; }
+.tcard-avatar { width:44px; height:44px; border-radius:50%; background:linear-gradient(135deg,#1a5c1a,#2d8a2d); display:flex; align-items:center; justify-content:center; font-size:20px; }
+.tcard-name { font-weight:700; font-size:14px; color:#1a2e1a; }
+.tcard-loc  { font-size:12px; color:#6b7c6b; }
+.tcard-stars { color:#f9a825; font-size:13px; margin-top:2px; }
+
+/* ═══════════════════════════════════════════
+   CTA
+═══════════════════════════════════════════ */
+.cta-section { padding: 80px 24px; }
+.cta-box {
+  max-width: 700px; margin: 0 auto; text-align: center;
+  background: linear-gradient(135deg,#1a5c1a,#2d8a2d);
+  border-radius: 28px; padding: 56px 40px;
+  box-shadow: 0 20px 60px rgba(26,92,26,.35);
+  position: relative; overflow: hidden;
+}
+.cta-box::before {
+  content:'🌾';
+  position:absolute; font-size:200px; opacity:.06;
+  top:50%; left:50%; transform:translate(-50%,-50%);
+  pointer-events:none;
+}
+.cta-box h2 { font-family:'Sora',sans-serif; font-size:30px; font-weight:800; color:#fff; margin-bottom:12px; }
+.cta-box p  { font-size:16px; color:rgba(255,255,255,.78); margin-bottom:32px; }
+
+/* ═══════════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════════ */
+@media(max-width:1100px) {
+  .features-grid { grid-template-columns:repeat(2,1fr); max-width:700px; margin:0 auto; }
+}
+@media(max-width:600px) {
+  .features-grid { grid-template-columns:1fr; max-width:420px; margin:0 auto; }
+  .testimonials-grid { grid-template-columns:1fr; max-width:420px; margin:0 auto; }
+  .hero-content { grid-template-columns:1fr; }
+  .hero-visual { display:none; }
+  .hero-stats { max-width:100%; }
+  .ic1,.ic2,.ic3 { display:none; }
+}
+@media(max-width:600px) {
+  .hero { padding:44px 16px; }
+  .hero-btns { flex-direction:column; }
+  .step-arrow { transform:rotate(90deg); }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- ══════════════ HERO ══════════════ -->
+<section class="hero">
+
+  <!-- SVG Farm Scene Background -->
+  <svg class="hero-farm-bg" viewBox="0 0 1440 700" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+    <!-- Sky gradient -->
+    <defs>
+      <radialGradient id="sunGlow" cx="75%" cy="20%" r="35%">
+        <stop offset="0%" stop-color="#fff" stop-opacity="0.06"/>
+        <stop offset="100%" stop-color="#fff" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="fieldGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#2d8a2d" stop-opacity="0.3"/>
+        <stop offset="100%" stop-color="#1a5c1a" stop-opacity="0.6"/>
+      </linearGradient>
+    </defs>
+    <!-- Subtle sun glow top right -->
+    <ellipse cx="1100" cy="120" rx="320" ry="220" fill="url(#sunGlow)"/>
+    <!-- Rolling hills / field rows -->
+    <path d="M0 500 Q200 460 400 490 Q600 520 800 480 Q1000 440 1200 470 Q1350 490 1440 460 L1440 700 L0 700 Z" fill="url(#fieldGrad)" opacity="0.5"/>
+    <path d="M0 560 Q240 530 480 555 Q720 580 960 545 Q1150 520 1440 545 L1440 700 L0 700 Z" fill="#1a5c1a" opacity="0.4"/>
+    <!-- Crop rows pattern -->
+    <g opacity="0.12" stroke="#7ddb7d" stroke-width="1.5">
+      <line x1="900" y1="400" x2="1440" y2="360"/>
+      <line x1="900" y1="420" x2="1440" y2="385"/>
+      <line x1="900" y1="440" x2="1440" y2="410"/>
+      <line x1="900" y1="460" x2="1440" y2="435"/>
+      <line x1="900" y1="480" x2="1440" y2="460"/>
+      <line x1="900" y1="500" x2="1440" y2="485"/>
+    </g>
+    <!-- Floating particles -->
+    <circle cx="1050" cy="200" r="3" fill="#7ddb7d" opacity="0.3">
+      <animate attributeName="cy" values="200;180;200" dur="4s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="1200" cy="280" r="2" fill="#7ddb7d" opacity="0.25">
+      <animate attributeName="cy" values="280;255;280" dur="5s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="1350" cy="180" r="4" fill="#69f0ae" opacity="0.2">
+      <animate attributeName="cy" values="180;155;180" dur="3.5s" repeatCount="indefinite"/>
+    </circle>
+  </svg>
+
+  <div class="hero-content">
+    <!-- Left: Text -->
+    <div class="hero-left">
+      <div class="hero-tag">
+        <span class="hero-tag-dot"></span>
+        AI-Powered · मराठी · Free for Farmers
+      </div>
+      <h1 class="hero-title" data-i18n="hero_title">
+        Smart AI Assistant<br>for Every <span class="hero-highlight">Indian Farmer</span>
+      </h1>
+      <p class="hero-sub" data-i18n="hero_sub">
+        Detect crop diseases instantly, get weather-based crop advice, and discover government schemes — all in one place, powered by AI.
+      </p>
+      <div class="hero-btns">
+        <a href="{{ url_for('disease.index') }}" class="btn-primary-lg" data-i18n="hero_btn1">🔬 Detect Disease Now</a>
+        <a href="{{ url_for('auth.register') }}"  class="btn-outline-lg"  data-i18n="hero_btn2">Create Free Account</a>
+      </div>
+      <div class="hero-stats">
+        <div class="stat">
+          <span class="stat-num">4</span>
+          <span class="stat-label" data-i18n="stat1_label">AI Features</span>
+        </div>
+        <div class="stat-sep"></div>
+        <div class="stat">
+          <span class="stat-num">50+</span>
+          <span class="stat-label" data-i18n="stat2_label">Diseases Detected</span>
+        </div>
+        <div class="stat-sep"></div>
+        <div class="stat">
+          <span class="stat-num">7+</span>
+          <span class="stat-label" data-i18n="stat3_label">Gov Schemes</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Farm Illustration -->
+    <div class="hero-visual">
+
+      <!-- Floating info cards -->
+      <div class="info-card ic1">
+        <span class="info-card-icon">🔬</span>
+        <div>
+          <b>रोग ओळखला!</b>
+          <small>Early Blight — 94% confident</small>
+        </div>
+      </div>
+      <div class="info-card ic2">
+        <span class="info-card-icon">🌦️</span>
+        <div>
+          <b>Nashik — 28°C</b>
+          <small>कांदा लागवडीसाठी उत्तम</small>
+        </div>
+      </div>
+      <div class="info-card ic3">
+        <span class="info-card-icon">💰</span>
+        <div>
+          <b>PM-KISAN</b>
+          <small>₹6,000/year — पात्र आहात</small>
+        </div>
+      </div>
+
+      <!-- Main SVG Farmer Illustration -->
+      <svg class="farm-illustration" viewBox="0 0 420 440" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="groundGrad" cx="50%" cy="100%" r="60%">
+            <stop offset="0%" stop-color="#2d8a2d" stop-opacity="0.5"/>
+            <stop offset="100%" stop-color="#1a5c1a" stop-opacity="0"/>
+          </radialGradient>
+          <filter id="softShadow">
+            <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#000" flood-opacity="0.25"/>
+          </filter>
+        </defs>
+
+        <!-- Ground shadow -->
+        <ellipse cx="210" cy="420" rx="180" ry="22" fill="url(#groundGrad)"/>
+
+        <!-- === BACKGROUND CROPS (left side) === -->
+        <!-- Wheat stalks -->
+        <g opacity="0.7">
+          <line x1="30" y1="380" x2="30" y2="280" stroke="#7ddb7d" stroke-width="2.5"/>
+          <ellipse cx="30" cy="275" rx="6" ry="18" fill="#7ddb7d" transform="rotate(-8 30 275)"/>
+          <line x1="50" y1="385" x2="50" y2="270" stroke="#7ddb7d" stroke-width="2.5"/>
+          <ellipse cx="50" cy="265" rx="6" ry="18" fill="#7ddb7d" transform="rotate(5 50 265)"/>
+          <line x1="70" y1="380" x2="70" y2="278" stroke="#7ddb7d" stroke-width="2.5"/>
+          <ellipse cx="70" cy="273" rx="6" ry="18" fill="#7ddb7d" transform="rotate(-4 70 273)"/>
+        </g>
+
+        <!-- === BACKGROUND CROPS (right side) === -->
+        <g opacity="0.7">
+          <line x1="360" y1="382" x2="360" y2="278" stroke="#7ddb7d" stroke-width="2.5"/>
+          <ellipse cx="360" cy="273" rx="6" ry="18" fill="#7ddb7d" transform="rotate(6 360 273)"/>
+          <line x1="380" y1="378" x2="380" y2="268" stroke="#7ddb7d" stroke-width="2.5"/>
+          <ellipse cx="380" cy="263" rx="6" ry="18" fill="#7ddb7d" transform="rotate(-5 380 263)"/>
+          <line x1="400" y1="383" x2="400" y2="275" stroke="#7ddb7d" stroke-width="2.5"/>
+          <ellipse cx="400" cy="270" rx="6" ry="18" fill="#7ddb7d" transform="rotate(3 400 270)"/>
+        </g>
+
+        <!-- === FARMER FIGURE === -->
+        <g filter="url(#softShadow)" transform="translate(150,60)">
+
+          <!-- Legs -->
+          <rect x="42" y="250" width="22" height="80" rx="10" fill="#4a6fa5"/>
+          <rect x="68" y="250" width="22" height="80" rx="10" fill="#3d5f8f"/>
+          <!-- Shoes -->
+          <ellipse cx="53" cy="332" rx="16" ry="8" fill="#2c3e50"/>
+          <ellipse cx="79" cy="332" rx="16" ry="8" fill="#2c3e50"/>
+
+          <!-- Body / Kurta -->
+          <rect x="28" y="160" width="76" height="100" rx="18" fill="#e8f5e9"/>
+          <!-- Kurta collar line -->
+          <path d="M66 160 L66 195" stroke="#c8e6c9" stroke-width="2" opacity="0.8"/>
+          <!-- Kurta pocket -->
+          <rect x="38" y="195" width="22" height="16" rx="4" fill="#c8e6c9" opacity="0.6"/>
+
+          <!-- Dhoti/waist sash -->
+          <rect x="28" y="248" width="76" height="14" rx="6" fill="#ff8f00" opacity="0.85"/>
+
+          <!-- Arms -->
+          <!-- Left arm - raised holding crop -->
+          <path d="M28 185 Q5 170 15 145" stroke="#c9a07a" stroke-width="20" stroke-linecap="round" fill="none"/>
+          <!-- Right arm - at side -->
+          <path d="M104 185 Q125 200 118 230" stroke="#c9a07a" stroke-width="20" stroke-linecap="round" fill="none"/>
+
+          <!-- Crop/Plant in left hand -->
+          <g transform="translate(-5,100)">
+            <line x1="20" y1="45" x2="20" y2="-30" stroke="#4caf50" stroke-width="3"/>
+            <path d="M20 10 Q5 -10 8 -30 Q20 -15 20 10Z" fill="#66bb6a"/>
+            <path d="M20 10 Q35 -10 32 -30 Q20 -15 20 10Z" fill="#4caf50"/>
+            <path d="M20 -5 Q2 -20 5 -42 Q18 -25 20 -5Z" fill="#81c784"/>
+            <path d="M20 -5 Q38 -20 35 -42 Q22 -25 20 -5Z" fill="#66bb6a"/>
+            <!-- Small tomato/fruit -->
+            <circle cx="20" cy="-48" r="10" fill="#f44336"/>
+            <path d="M20 -58 L17 -63 L23 -63 Z" fill="#4caf50"/>
+          </g>
+
+          <!-- Neck -->
+          <rect x="56" y="138" width="20" height="24" rx="8" fill="#c9a07a"/>
+
+          <!-- Head -->
+          <ellipse cx="66" cy="118" rx="34" ry="36" fill="#c9a07a"/>
+
+          <!-- Face features -->
+          <!-- Eyes -->
+          <ellipse cx="54" cy="112" rx="5" ry="6" fill="#fff"/>
+          <ellipse cx="78" cy="112" rx="5" ry="6" fill="#fff"/>
+          <circle cx="55" cy="113" r="3" fill="#2c1810"/>
+          <circle cx="79" cy="113" r="3" fill="#2c1810"/>
+          <!-- Eye shine -->
+          <circle cx="56" cy="112" r="1" fill="#fff"/>
+          <circle cx="80" cy="112" r="1" fill="#fff"/>
+
+          <!-- Smile -->
+          <path d="M52 128 Q66 140 80 128" stroke="#2c1810" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+
+          <!-- Mustache -->
+          <path d="M55 122 Q66 128 77 122" stroke="#4a2c00" stroke-width="2.5" fill="none"/>
+
+          <!-- Eyebrows -->
+          <path d="M48 104 Q56 100 62 104" stroke="#4a2c00" stroke-width="2" fill="none"/>
+          <path d="M70 104 Q76 100 84 104" stroke="#4a2c00" stroke-width="2" fill="none"/>
+
+          <!-- Traditional Pheta (turban) -->
+          <ellipse cx="66" cy="88" rx="36" ry="12" fill="#ff8f00"/>
+          <path d="M30 88 Q66 72 102 88" fill="#ffa000" opacity="0.7"/>
+          <!-- Turban folds -->
+          <path d="M35 85 Q66 74 97 85" stroke="#e65100" stroke-width="1.5" fill="none" opacity="0.5"/>
+          <path d="M38 90 Q66 80 94 90" stroke="#e65100" stroke-width="1" fill="none" opacity="0.3"/>
+          <!-- Turban knot side -->
+          <circle cx="30" cy="88" r="8" fill="#ff8f00"/>
+          <circle cx="30" cy="88" r="5" fill="#ffa000"/>
+
+          <!-- AI device / Phone in right hand -->
+          <g transform="translate(90,195)">
+            <rect x="0" y="0" width="30" height="48" rx="6" fill="#1a1a2e" stroke="#7ddb7d" stroke-width="2"/>
+            <rect x="3" y="6" width="24" height="32" rx="3" fill="#0d2137"/>
+            <!-- Screen content -->
+            <circle cx="15" cy="14" r="5" fill="#4caf50" opacity="0.8"/>
+            <rect x="6" y="22" width="18" height="2" rx="1" fill="#7ddb7d" opacity="0.6"/>
+            <rect x="6" y="27" width="14" height="2" rx="1" fill="#7ddb7d" opacity="0.4"/>
+            <rect x="6" y="32" width="16" height="2" rx="1" fill="#7ddb7d" opacity="0.4"/>
+            <!-- Home button -->
+            <circle cx="15" cy="43" r="3" fill="#333" stroke="#555" stroke-width="1"/>
+          </g>
+
+        </g>
+
+        <!-- === SOIL ROWS / FIELD === -->
+        <g opacity="0.5">
+          <path d="M20 390 Q210 375 400 385" stroke="#7ddb7d" stroke-width="2" fill="none" stroke-dasharray="8,6"/>
+          <path d="M20 405 Q210 390 400 400" stroke="#7ddb7d" stroke-width="1.5" fill="none" stroke-dasharray="8,6"/>
+          <path d="M20 418 Q210 405 400 415" stroke="#7ddb7d" stroke-width="1" fill="none" stroke-dasharray="8,6"/>
+        </g>
+
+        <!-- === SMALL PLANTS in foreground === -->
+        <g>
+          <!-- Plant 1 -->
+          <line x1="95" y1="400" x2="95" y2="368" stroke="#4caf50" stroke-width="2.5"/>
+          <path d="M95 378 Q82 362 86 350 Q97 368 95 378Z" fill="#66bb6a"/>
+          <path d="M95 378 Q108 362 104 350 Q93 368 95 378Z" fill="#4caf50"/>
+          <!-- Plant 2 -->
+          <line x1="320" y1="398" x2="320" y2="366" stroke="#4caf50" stroke-width="2.5"/>
+          <path d="M320 375 Q307 359 311 347 Q322 365 320 375Z" fill="#66bb6a"/>
+          <path d="M320 375 Q333 359 329 347 Q318 365 320 375Z" fill="#4caf50"/>
+          <!-- Plant 3 (onion) -->
+          <line x1="340" y1="402" x2="340" y2="374" stroke="#4caf50" stroke-width="2"/>
+          <ellipse cx="340" cy="368" rx="10" ry="13" fill="#e8f5e9" stroke="#a5d6a7" stroke-width="1.5"/>
+          <line x1="340" y1="355" x2="340" y2="348" stroke="#4caf50" stroke-width="2"/>
+        </g>
+
+        <!-- AI sparkle dots floating -->
+        <circle cx="280" cy="120" r="4" fill="#69f0ae" opacity="0.6">
+          <animate attributeName="r" values="4;7;4" dur="2s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" values="0.6;0.2;0.6" dur="2s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="135" cy="80" r="3" fill="#69f0ae" opacity="0.5">
+          <animate attributeName="r" values="3;5;3" dur="2.8s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" values="0.5;0.1;0.5" dur="2.8s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="310" cy="200" r="2.5" fill="#fff" opacity="0.4">
+          <animate attributeName="r" values="2.5;4.5;2.5" dur="3.2s" repeatCount="indefinite"/>
+        </circle>
+
+        <!-- FarmAI label badge -->
+        <g transform="translate(270,50)">
+          <rect x="0" y="0" width="110" height="34" rx="17" fill="rgba(45,138,45,0.9)" stroke="rgba(125,219,125,0.5)" stroke-width="1.5"/>
+          <text x="55" y="22" text-anchor="middle" font-family="Sora,sans-serif" font-size="13" font-weight="700" fill="#fff">🌾 FarmAI</text>
+        </g>
+
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ FEATURES ══════════════ -->
+<section class="features-section">
+  <div class="container">
+    <h2 class="section-heading" data-i18n="features_heading">Four Powerful Features</h2>
+    <p class="section-sub" data-i18n="features_sub">Everything a farmer needs, in one free platform</p>
+    <div class="features-grid">
+      <a href="{{ url_for('disease.index') }}" class="feature-card feature-green">
+        <span class="feature-icon">🔬</span>
+        <h3 data-i18n="feat1_title">Crop Disease AI</h3>
+        <p data-i18n="feat1_desc">Upload a photo of any affected crop. Our AI identifies the disease, severity, and gives you step-by-step treatment in seconds.</p>
+        <span class="feature-cta" data-i18n="feat1_cta">Try Now →</span>
+      </a>
+      <a href="{{ url_for('weather.index') }}" class="feature-card feature-blue">
+        <span class="feature-icon">🌦️</span>
+        <h3 data-i18n="feat2_title">Weather Crop Advisor</h3>
+        <p data-i18n="feat2_desc">Get AI-powered crop recommendations based on live weather data, season, and soil conditions specific to your location.</p>
+        <span class="feature-cta" data-i18n="feat2_cta">Get Advice →</span>
+      </a>
+      <a href="{{ url_for('schemes.index') }}" class="feature-card feature-orange">
+        <span class="feature-icon">📋</span>
+        <h3 data-i18n="feat3_title">Government Schemes</h3>
+        <p data-i18n="feat3_desc">Find all central and state government schemes you are eligible for — PM-KISAN, Fasal Bima, KCC and more.</p>
+        <span class="feature-cta" data-i18n="feat3_cta">Find Schemes →</span>
+      </a>
+      <a href="{{ url_for('prices.index') }}" class="feature-card feature-teal">
+        <span class="feature-icon">📊</span>
+        <h3 data-i18n="feat4_title">Mandi Prices</h3>
+        <p data-i18n="feat4_desc">Get live mandi prices for 14 crops across Maharashtra markets. AI tells you when to sell and which mandi gives best price.</p>
+        <span class="feature-cta" data-i18n="feat4_cta">Check Prices →</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ HOW IT WORKS ══════════════ -->
+<section class="how-section">
+  <div class="container">
+    <h2 class="section-heading" data-i18n="how_heading">How It Works</h2>
+    <p class="section-sub" style="margin-bottom:40px" data-i18n="how_sub">3 simple steps — no technical knowledge needed</p>
+    <div class="steps-row">
+      <div class="step">
+        <div class="step-num">1</div>
+        <h4 data-i18n="step1_title">Upload Photo</h4>
+        <p data-i18n="step1_desc">Take a photo of your crop leaf or plant</p>
+      </div>
+      <div class="step-arrow">→</div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <h4 data-i18n="step2_title">FarmAI Analyzes</h4>
+        <p data-i18n="step2_desc">FarmAI identifies disease instantly</p>
+      </div>
+      <div class="step-arrow">→</div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <h4 data-i18n="step3_title">Get Solutions</h4>
+        <p data-i18n="step3_desc">Receive treatment steps and prevention tips</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ TESTIMONIALS ══════════════ -->
+<section class="testimonials-section">
+  <div class="container">
+    <h2 class="section-heading">शेतकऱ्यांचे अनुभव</h2>
+    <p class="section-sub">What farmers say about FarmAI</p>
+    <div class="testimonials-grid">
+      <div class="tcard">
+        <div class="tcard-quote">"</div>
+        <p>माझ्या कांद्याचा रोग FarmAI ने फक्त 10 सेकंदात ओळखला आणि मराठीत औषधाचे नाव सांगितले. खूप उपयुक्त आहे!</p>
+        <div class="tcard-farmer">
+          <div class="tcard-avatar">👨‍🌾</div>
+          <div>
+            <div class="tcard-name">रामेश्वर पाटील</div>
+            <div class="tcard-loc">📍 नाशिक, महाराष्ट्र</div>
+            <div class="tcard-stars">★★★★★</div>
+          </div>
+        </div>
+      </div>
+      <div class="tcard">
+        <div class="tcard-quote">"</div>
+        <p>हवामानावर आधारित पीक सल्ला खूप चांगला आहे. या हंगामात टोमॅटो लावला — चांगला नफा मिळाला!</p>
+        <div class="tcard-farmer">
+          <div class="tcard-avatar">👩‍🌾</div>
+          <div>
+            <div class="tcard-name">सुनिता देशमुख</div>
+            <div class="tcard-loc">📍 पुणे, महाराष्ट्र</div>
+            <div class="tcard-stars">★★★★★</div>
+          </div>
+        </div>
+      </div>
+      <div class="tcard">
+        <div class="tcard-quote">"</div>
+        <p>PM-KISAN साठी मी पात्र आहे हे मला FarmAI मुळे कळले. सरकारी योजनांची माहिती एकाच ठिकाणी!</p>
+        <div class="tcard-farmer">
+          <div class="tcard-avatar">👨‍🌾</div>
+          <div>
+            <div class="tcard-name">विजय शिंदे</div>
+            <div class="tcard-loc">📍 औरंगाबाद, महाराष्ट्र</div>
+            <div class="tcard-stars">★★★★★</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ CTA ══════════════ -->
+<section class="cta-section">
+  <div class="container">
+    <div class="cta-box">
+      <h2 data-i18n="cta_heading">Start Using FarmAI Today — It's Free</h2>
+      <p data-i18n="cta_sub">No subscription. No hidden fees. Just smart AI for every farmer.</p>
+      <a href="{{ url_for('auth.register') }}" class="btn-primary-lg" data-i18n="cta_btn">Create Free Account →</a>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

@@ -1,0 +1,579 @@
+{% extends 'base.html' %}
+{% block title %}Mandi Prices{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ══════════════════════════════════════
+   HERO
+══════════════════════════════════════ */
+.prices-hero {
+  background: linear-gradient(135deg,#1a3a5c,#2d6fa0);
+  padding: 28px 20px; color:#fff; text-align:center;
+}
+.prices-hero h1 { font-family:'Sora',sans-serif;font-size:26px;font-weight:800;margin-bottom:6px; }
+.prices-hero p  { font-size:14px;opacity:.8; }
+.live-badge {
+  display:inline-flex;align-items:center;gap:6px;
+  background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);
+  padding:4px 12px;border-radius:20px;font-size:12px;font-weight:600;
+  margin-bottom:14px;
+}
+.live-dot { width:7px;height:7px;border-radius:50%;background:#69f0ae;animation:pulse 1.5s infinite; }
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* ══════════════════════════════════════
+   LAYOUT
+══════════════════════════════════════ */
+.prices-wrap { max-width:1100px;margin:0 auto;padding:20px 16px; }
+
+/* Lang + speak row */
+.top-bar {
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:16px;flex-wrap:wrap;gap:10px;
+}
+.lang-pills { display:flex;gap:6px; }
+.lang-pill {
+  padding:5px 12px;border-radius:20px;font-size:12px;font-weight:700;
+  border:1.5px solid #c8e0c8;color:#2d7a2d;background:#fff;cursor:pointer;transition:all .2s;
+}
+.lang-pill.active{background:#2d7a2d;color:#fff;border-color:#2d7a2d;}
+.updated-tag{font-size:11px;color:#a0b0a0;}
+
+/* ══════════════════════════════════════
+   CROP SELECTOR GRID
+══════════════════════════════════════ */
+.crop-selector-grid {
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));
+  gap:10px;margin-bottom:20px;
+}
+.crop-sel-btn {
+  background:#fff;border:1.5px solid #e0e8d8;border-radius:14px;
+  padding:12px 6px;text-align:center;cursor:pointer;transition:all .2s;
+}
+.crop-sel-btn:hover  { border-color:#2d7a2d;transform:translateY(-2px); }
+.crop-sel-btn.active { border-color:#2d7a2d;border-width:2px;background:#f0faf0;box-shadow:0 4px 12px rgba(45,122,45,.15); }
+.crop-sel-emoji { font-size:28px;display:block;margin-bottom:4px; }
+.crop-sel-name  { font-size:11px;font-weight:600;color:#1a2e1a; }
+.crop-sel-price { font-size:11px;color:#2d7a2d;font-weight:700;margin-top:2px; }
+
+/* ══════════════════════════════════════
+   PRICE DISPLAY CARD
+══════════════════════════════════════ */
+.price-main-card {
+  background:#fff;border-radius:20px;border:1px solid #e0e8d8;
+  overflow:hidden;margin-bottom:20px;
+}
+.price-card-header {
+  background:linear-gradient(135deg,#1a5c1a,#2d7a2d);
+  padding:20px 24px;color:#fff;
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;
+}
+.price-crop-info { display:flex;align-items:center;gap:14px; }
+.price-crop-emoji{ font-size:52px; }
+.price-crop-name { font-family:'Sora',sans-serif;font-size:22px;font-weight:800; }
+.price-crop-mr   { font-size:16px;opacity:.85; }
+.price-unit      { font-size:12px;opacity:.7;margin-top:2px; }
+
+/* Trend badge */
+.trend-badge {
+  padding:8px 16px;border-radius:12px;font-size:14px;font-weight:700;
+  backdrop-filter:blur(8px);
+}
+.trend-up     { background:rgba(105,240,174,.2);color:#69f0ae;border:1px solid rgba(105,240,174,.3); }
+.trend-down   { background:rgba(255,100,100,.2);color:#ff8a80;border:1px solid rgba(255,100,100,.3); }
+.trend-stable { background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.3); }
+
+/* Modal price banner */
+.modal-price-banner {
+  background:linear-gradient(90deg,#f0faf0,#e8f5e8);
+  padding:18px 24px;border-bottom:1px solid #e0e8d8;
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;
+}
+.modal-label { font-size:13px;color:#6b7c6b;font-weight:600; }
+.modal-price { font-family:'Sora',sans-serif;font-size:38px;font-weight:800;color:#1a5c1a; }
+.modal-unit  { font-size:13px;color:#4a7a4a;margin-top:2px; }
+.min-max-row { display:flex;gap:20px; }
+.mm-item     { text-align:center; }
+.mm-label    { font-size:11px;color:#a0b0a0; }
+.mm-val      { font-size:16px;font-weight:700;color:#2a3a2a; }
+
+/* Market table */
+.market-section { padding:20px 24px; }
+.market-title   { font-family:'Sora',sans-serif;font-size:15px;font-weight:700;color:#1a4a1a;margin-bottom:14px; }
+.market-table   { width:100%;border-collapse:collapse; }
+.market-table th{ background:#f5f7f0;padding:9px 12px;text-align:left;font-size:12px;font-weight:700;color:#4a5a4a;border-bottom:2px solid #e0e8d8; }
+.market-table td{ padding:11px 12px;border-bottom:1px solid #f0f0f0;font-size:13px;color:#2a3a2a; }
+.market-table tr:last-child td{border-bottom:none;}
+.market-table tr:hover td{background:#f8fdf8;}
+.best-market td { background:#f0faf0 !important;font-weight:600; }
+.best-badge { background:#2d7a2d;color:#fff;font-size:10px;padding:2px 7px;border-radius:8px;margin-left:6px; }
+.price-bar { height:5px;border-radius:3px;background:#e0e8d8;margin-top:3px;overflow:hidden; }
+.price-bar-fill { height:100%;border-radius:3px;background:linear-gradient(90deg,#2d7a2d,#69f0ae); }
+
+/* ══════════════════════════════════════
+   AI ADVICE CARD
+══════════════════════════════════════ */
+.ai-advice-card {
+  background:#fff;border-radius:16px;border:1px solid #e0e8d8;
+  padding:20px;margin-bottom:20px;
+}
+.ai-advice-header { display:flex;align-items:center;justify-content:space-between;margin-bottom:14px; }
+.ai-advice-title  { font-family:'Sora',sans-serif;font-size:15px;font-weight:700;color:#1a4a1a; }
+.ask-ai-btn {
+  background:linear-gradient(135deg,#2d7a2d,#1a5c1a);color:#fff;
+  border:none;border-radius:10px;padding:8px 16px;
+  font-size:13px;font-weight:600;cursor:pointer;
+  font-family:'DM Sans',sans-serif;transition:all .2s;
+  display:flex;align-items:center;gap:6px;
+}
+.ask-ai-btn:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(45,122,45,.3);}
+.ask-ai-btn:disabled{background:#a0b8a0;cursor:not-allowed;transform:none;}
+.advice-box {
+  background:#f8fdf8;border-left:3px solid #2d7a2d;
+  border-radius:0 10px 10px 0;padding:14px 16px;
+  font-size:14px;color:#2a3a2a;line-height:1.75;min-height:60px;
+}
+.advice-loading { color:#a0b0a0;font-style:italic;font-size:13px; }
+
+/* Speak button */
+.speak-price-btn {
+  display:inline-flex;align-items:center;gap:5px;margin-top:12px;
+  background:none;border:1px solid #c8e0c8;border-radius:8px;
+  padding:5px 12px;font-size:12px;color:#2d7a2d;font-weight:600;
+  cursor:pointer;transition:all .2s;font-family:'DM Sans',sans-serif;
+}
+.speak-price-btn:hover{background:#2d7a2d;color:#fff;}
+.speak-price-btn.speaking{background:#ffebee;color:#c62828;border-color:#ffcdd2;}
+
+/* ══════════════════════════════════════
+   TIPS CARD
+══════════════════════════════════════ */
+.tips-card {
+  background:linear-gradient(135deg,#fff8e1,#fffde7);
+  border:1px solid #ffe082;border-radius:16px;padding:18px;margin-bottom:20px;
+}
+.tips-title { font-family:'Sora',sans-serif;font-size:14px;font-weight:700;color:#5d4037;margin-bottom:10px; }
+.tip-item   { display:flex;gap:8px;font-size:13px;color:#4a3728;margin-bottom:7px;line-height:1.5; }
+
+/* ══════════════════════════════════════
+   RESPONSIVE
+══════════════════════════════════════ */
+@media(max-width:600px){
+  .price-card-header{flex-direction:column;gap:10px;}
+  .market-section{padding:14px;}
+  .modal-price{font-size:30px;}
+  .crop-selector-grid{grid-template-columns:repeat(4,1fr);}
+}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Hero -->
+<div class="prices-hero">
+  <div class="live-badge"><span class="live-dot"></span><span id="liveText">Live Mandi Prices</span></div>
+  <h1 id="heroTitle">📊 आजचे बाजारभाव</h1>
+  <p id="heroSub">Maharashtra Mandi Prices · Updated {{ today }}</p>
+</div>
+
+<div class="prices-wrap">
+
+  <!-- Top bar -->
+  <div class="top-bar">
+    <div class="lang-pills">
+      <button class="lang-pill active" id="lpill-mr" onclick="setPriceLang('mr',this)">मराठी</button>
+      <button class="lang-pill"        id="lpill-hi" onclick="setPriceLang('hi',this)">हिंदी</button>
+      <button class="lang-pill"        id="lpill-en" onclick="setPriceLang('en',this)">EN</button>
+    </div>
+    <div class="updated-tag" id="updatedTag">🕐 Updated: {{ today }}</div>
+  </div>
+
+  <!-- Crop selector grid -->
+  <div class="crop-selector-grid" id="cropSelectorGrid">
+    {% for crop_key, crop_data in crops.items() %}
+    <div class="crop-sel-btn {% if loop.first %}active{% endif %}"
+         id="sel-{{ crop_key }}"
+         onclick="selectCrop('{{ crop_key }}',this)">
+      <span class="crop-sel-emoji">{{ {'onion':'🧅','tomato':'🍅','wheat':'🌾','cotton':'🪴','soybean':'🫘','maize':'🌽','sugarcane':'🎋','rice':'🍚','groundnut':'🥜','potato':'🥔','grapes':'🍇','pomegranate':'🍎','garlic':'🧄','turmeric':'🟡'}.get(crop_key,'🌱') }}</span>
+      <div class="crop-sel-name" id="selname-{{ crop_key }}">{{ crop_data.mr }}</div>
+      <div class="crop-sel-price" id="selprice-{{ crop_key }}">--</div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Main price card -->
+  <div class="price-main-card" id="priceMainCard">
+
+    <!-- Header -->
+    <div class="price-card-header">
+      <div class="price-crop-info">
+        <span class="price-crop-emoji" id="pCropEmoji">🧅</span>
+        <div>
+          <div class="price-crop-name" id="pCropName">Onion</div>
+          <div class="price-crop-mr"   id="pCropMr">कांदा</div>
+          <div class="price-unit"      id="pUnit">per Quintal</div>
+        </div>
+      </div>
+      <div class="trend-badge trend-up" id="trendBadge">↑ +12% · Export demand up</div>
+    </div>
+
+    <!-- Modal price banner -->
+    <div class="modal-price-banner">
+      <div>
+        <div class="modal-label" id="modalLabel">Modal Price (Nashik)</div>
+        <div class="modal-price" id="modalPrice">₹1,100</div>
+        <div class="modal-unit"  id="modalUnit">per Quintal</div>
+      </div>
+      <div class="min-max-row">
+        <div class="mm-item">
+          <div class="mm-label" id="minLabel">Min Price</div>
+          <div class="mm-val"   id="minPrice">₹800</div>
+        </div>
+        <div class="mm-item">
+          <div class="mm-label" id="maxLabel">Max Price</div>
+          <div class="mm-val"   id="maxPrice">₹1,400</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Market table -->
+    <div class="market-section">
+      <div class="market-title" id="marketTitle">📍 Market-wise Prices</div>
+      <table class="market-table">
+        <thead>
+          <tr>
+            <th id="thMarket">Market / मंडी</th>
+            <th id="thMin">Min ₹</th>
+            <th id="thMax">Max ₹</th>
+            <th id="thModal">Modal ₹</th>
+            <th id="thBar">Price Range</th>
+          </tr>
+        </thead>
+        <tbody id="marketTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- AI Advice card -->
+  <div class="ai-advice-card">
+    <div class="ai-advice-header">
+      <div class="ai-advice-title" id="aiAdviceTitle">🤖 AI Selling Advice</div>
+      <button class="ask-ai-btn" id="askAiBtn" onclick="getAIAdvice()">
+        🤖 <span id="askAiBtnText">Ask AI</span>
+      </button>
+    </div>
+    <div class="advice-box" id="adviceBox">
+      <span class="advice-loading" id="advicePlaceholder">
+        👆 Click "Ask AI" to get personalized selling advice for this crop in your language.
+      </span>
+    </div>
+    <button class="speak-price-btn" id="speakPriceBtn" onclick="speakAdvice()" style="display:none">
+      🔊 <span id="speakPriceBtnText">ऐका / Listen</span>
+    </button>
+  </div>
+
+  <!-- Tips card -->
+  <div class="tips-card">
+    <div class="tips-title" id="tipsTitle">💡 बाजार टिप्स / Market Tips</div>
+    <div class="tip-item">💰 <span id="tip1">सकाळी लवकर बाजारात जा — ताजे भाव पाहून ठरवा</span></div>
+    <div class="tip-item">📱 <span id="tip2">अनेक मंडींचे भाव तपासा — जिथे जास्त मिळेल तिथे विका</span></div>
+    <div class="tip-item">🏦 <span id="tip3">FPO किंवा शेतकरी गट असल्यास एकत्र विका — जास्त भाव मिळतो</span></div>
+    <div class="tip-item">📊 <span id="tip4">भाव वाढत असेल तर थोडे दिवस थांबा — कमी असेल तर लगेच विका</span></div>
+  </div>
+
+</div><!-- end prices-wrap -->
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ══════════════════════════════════════
+// STATE
+// ══════════════════════════════════════
+var currentCrop    = 'onion';
+var currentPriceLang = 'mr';
+var currentAdvice  = '';
+var isSpeaking     = false;
+var cachedVoices   = [];
+var allPriceData   = {};  // cache fetched price data
+
+// ══════════════════════════════════════
+// LANGUAGE STRINGS
+// ══════════════════════════════════════
+var PL = {
+  mr: {
+    liveText:    'थेट मंडी भाव',
+    heroTitle:   '📊 आजचे बाजारभाव',
+    heroSub:     'महाराष्ट्र मंडी · आज अपडेट केले',
+    modalLabel:  'मॉडल भाव (नाशिक)',
+    minLabel:    'किमान भाव',
+    maxLabel:    'कमाल भाव',
+    marketTitle: '📍 मंडीनुसार भाव',
+    thMarket:'मंडी', thMin:'किमान ₹', thMax:'कमाल ₹', thModal:'मॉडल ₹', thBar:'भाव श्रेणी',
+    aiTitle:  '🤖 AI विक्री सल्ला',
+    askBtn:   'AI ला विचारा',
+    speakBtn: '🔊 ऐका',
+    stopBtn:  '⏹ थांबवा',
+    tipsTitle:'💡 बाजार टिप्स',
+    tip1:'सकाळी लवकर बाजारात जा — ताजे भाव पाहून ठरवा',
+    tip2:'अनेक मंडींचे भाव तपासा — जिथे जास्त मिळेल तिथे विका',
+    tip3:'FPO किंवा शेतकरी गट असल्यास एकत्र विका — जास्त भाव मिळतो',
+    tip4:'भाव वाढत असेल तर थोडे दिवस थांबा — कमी असेल तर लगेच विका',
+    askPlaceholder:'👆 "AI ला विचारा" दाबा — या पिकाबद्दल सल्ला मिळवा',
+    bestBadge:'सर्वोत्तम',
+    perUnit:'प्रति',
+  },
+  hi: {
+    liveText:    'लाइव मंडी भाव',
+    heroTitle:   '📊 आज के मंडी भाव',
+    heroSub:     'महाराष्ट्र मंडी · आज अपडेट',
+    modalLabel:  'मोडल भाव (नाशिक)',
+    minLabel:    'न्यूनतम भाव',
+    maxLabel:    'अधिकतम भाव',
+    marketTitle: '📍 मंडी-वार भाव',
+    thMarket:'मंडी', thMin:'न्यूनतम ₹', thMax:'अधिकतम ₹', thModal:'मोडल ₹', thBar:'भाव श्रेणी',
+    aiTitle:  '🤖 AI बेचने की सलाह',
+    askBtn:   'AI से पूछें',
+    speakBtn: '🔊 सुनें',
+    stopBtn:  '⏹ रोकें',
+    tipsTitle:'💡 मंडी टिप्स',
+    tip1:'सुबह जल्दी मंडी जाएं — ताजे भाव देखकर फैसला करें',
+    tip2:'कई मंडियों के भाव चेक करें — जहाँ ज्यादा मिले वहाँ बेचें',
+    tip3:'FPO या किसान समूह हो तो साथ बेचें — अच्छा भाव मिलता है',
+    tip4:'भाव बढ़ रहा हो तो रुकें — कम हो तो तुरंत बेचें',
+    askPlaceholder:'👆 "AI से पूछें" दबाएं — इस फसल के बारे में सलाह पाएं',
+    bestBadge:'सबसे अच्छा',
+    perUnit:'प्रति',
+  },
+  en: {
+    liveText:    'Live Mandi Prices',
+    heroTitle:   '📊 Today\'s Mandi Prices',
+    heroSub:     'Maharashtra Mandi · Updated Today',
+    modalLabel:  'Modal Price (Nashik)',
+    minLabel:    'Min Price',
+    maxLabel:    'Max Price',
+    marketTitle: '📍 Market-wise Prices',
+    thMarket:'Market', thMin:'Min ₹', thMax:'Max ₹', thModal:'Modal ₹', thBar:'Price Range',
+    aiTitle:  '🤖 AI Selling Advice',
+    askBtn:   'Ask AI',
+    speakBtn: '🔊 Listen',
+    stopBtn:  '⏹ Stop',
+    tipsTitle:'💡 Market Tips',
+    tip1:'Go to mandi early morning — decide after checking fresh prices',
+    tip2:'Compare prices across mandis — sell where you get the most',
+    tip3:'If you are in an FPO or farmer group — sell together for better price',
+    tip4:'If price is rising — wait a few days. If falling — sell immediately',
+    askPlaceholder:'👆 Click "Ask AI" for personalized selling advice for this crop',
+    bestBadge:'Best',
+    perUnit:'per',
+  }
+};
+
+// ══════════════════════════════════════
+// SET LANGUAGE
+// ══════════════════════════════════════
+function setPriceLang(lang, btn) {
+  currentPriceLang = lang;
+  document.querySelectorAll('.lang-pill').forEach(function(b){ b.classList.remove('active'); });
+  btn.classList.add('active');
+  applyLang();
+  // Re-render current crop in new language
+  if (allPriceData[currentCrop]) renderPriceCard(allPriceData[currentCrop]);
+}
+
+function applyLang() {
+  var L = PL[currentPriceLang] || PL.mr;
+  document.getElementById('liveText').textContent    = L.liveText;
+  document.getElementById('heroTitle').textContent   = L.heroTitle;
+  document.getElementById('marketTitle').textContent = L.marketTitle;
+  document.getElementById('aiAdviceTitle').textContent=L.aiTitle;
+  document.getElementById('askAiBtnText').textContent = L.askBtn;
+  document.getElementById('tipsTitle').textContent   = L.tipsTitle;
+  document.getElementById('tip1').textContent = L.tip1;
+  document.getElementById('tip2').textContent = L.tip2;
+  document.getElementById('tip3').textContent = L.tip3;
+  document.getElementById('tip4').textContent = L.tip4;
+  document.getElementById('thMarket').textContent = L.thMarket;
+  document.getElementById('thMin').textContent    = L.thMin;
+  document.getElementById('thMax').textContent    = L.thMax;
+  document.getElementById('thModal').textContent  = L.thModal;
+  document.getElementById('thBar').textContent    = L.thBar;
+  document.getElementById('minLabel').textContent  = L.minLabel;
+  document.getElementById('maxLabel').textContent  = L.maxLabel;
+  document.getElementById('speakPriceBtnText').textContent = L.speakBtn;
+  if (!currentAdvice) {
+    document.getElementById('advicePlaceholder').textContent = L.askPlaceholder;
+  }
+}
+
+// ══════════════════════════════════════
+// SELECT CROP
+// ══════════════════════════════════════
+function selectCrop(crop, btn) {
+  document.querySelectorAll('.crop-sel-btn').forEach(function(b){ b.classList.remove('active'); });
+  btn.classList.add('active');
+  currentCrop   = crop;
+  currentAdvice = '';
+  document.getElementById('adviceBox').innerHTML = '<span class="advice-loading" id="advicePlaceholder">' + (PL[currentPriceLang]||PL.mr).askPlaceholder + '</span>';
+  document.getElementById('speakPriceBtn').style.display = 'none';
+  loadCropPrice(crop);
+}
+
+// ══════════════════════════════════════
+// LOAD PRICE DATA
+// ══════════════════════════════════════
+async function loadCropPrice(crop) {
+  try {
+    var res  = await fetch('/prices/data?crop=' + crop);
+    var data = await res.json();
+    if (data.success) {
+      allPriceData[crop] = data;
+      renderPriceCard(data);
+      // Update mini price in selector
+      var markets = data.markets;
+      var firstMarket = Object.values(markets)[0];
+      document.getElementById('selprice-' + crop).textContent = firstMarket ? '₹' + firstMarket.modal : '--';
+    }
+  } catch(e) {}
+}
+
+function renderPriceCard(data) {
+  var L        = PL[currentPriceLang] || PL.mr;
+  var markets  = data.markets;
+  var keys     = Object.keys(markets);
+  var firstKey = keys[0];
+  var first    = markets[firstKey];
+  var maxModal = Math.max.apply(null, keys.map(function(k){ return markets[k].modal; }));
+  var bestKey  = keys.find(function(k){ return markets[k].modal === maxModal; });
+
+  // Header
+  document.getElementById('pCropEmoji').textContent = data.emoji;
+  document.getElementById('pCropName').textContent  = data.crop.charAt(0).toUpperCase() + data.crop.slice(1);
+  document.getElementById('pCropMr').textContent    = data.marathi;
+  document.getElementById('pUnit').textContent      = L.perUnit + ' ' + data.unit;
+
+  // Trend badge
+  var t    = data.trend;
+  var tb   = document.getElementById('trendBadge');
+  tb.className = 'trend-badge trend-' + t.trend;
+  var arr  = t.trend === 'up' ? '↑' : t.trend === 'down' ? '↓' : '→';
+  tb.textContent = arr + ' ' + t.change + ' · ' + t.reason;
+
+  // Modal price (best market)
+  document.getElementById('modalLabel').textContent = L.modalLabel.replace('Nashik', bestKey);
+  document.getElementById('modalPrice').textContent = '₹' + markets[bestKey].modal.toLocaleString('en-IN');
+  document.getElementById('modalUnit').textContent  = L.perUnit + ' ' + data.unit;
+  document.getElementById('minPrice').textContent   = '₹' + markets[bestKey].min.toLocaleString('en-IN');
+  document.getElementById('maxPrice').textContent   = '₹' + markets[bestKey].max.toLocaleString('en-IN');
+  document.getElementById('minLabel').textContent   = L.minLabel;
+  document.getElementById('maxLabel').textContent   = L.maxLabel;
+
+  // Market table
+  var tbody = document.getElementById('marketTableBody');
+  var allMin = Math.min.apply(null, keys.map(function(k){ return markets[k].min; }));
+  var allMax = Math.max.apply(null, keys.map(function(k){ return markets[k].max; }));
+  tbody.innerHTML = keys.map(function(market) {
+    var m       = markets[market];
+    var isBest  = market === bestKey;
+    var barPct  = Math.round(((m.modal - allMin) / (allMax - allMin)) * 100) || 50;
+    return '<tr class="' + (isBest ? 'best-market' : '') + '">' +
+      '<td>' + market + (isBest ? '<span class="best-badge">' + L.bestBadge + '</span>' : '') + '</td>' +
+      '<td>₹' + m.min.toLocaleString('en-IN') + '</td>' +
+      '<td>₹' + m.max.toLocaleString('en-IN') + '</td>' +
+      '<td><strong>₹' + m.modal.toLocaleString('en-IN') + '</strong></td>' +
+      '<td style="min-width:80px"><div class="price-bar"><div class="price-bar-fill" style="width:' + barPct + '%"></div></div></td>' +
+      '</tr>';
+  }).join('');
+}
+
+// ══════════════════════════════════════
+// AI ADVICE
+// ══════════════════════════════════════
+async function getAIAdvice() {
+  var L    = PL[currentPriceLang] || PL.mr;
+  var btn  = document.getElementById('askAiBtn');
+  var box  = document.getElementById('adviceBox');
+  btn.disabled = true;
+  document.getElementById('askAiBtnText').textContent = '⏳...';
+  box.innerHTML = '<span class="advice-loading">🤖 AI सल्ला तयार करत आहे...</span>';
+
+  var data     = allPriceData[currentCrop] || {};
+  var markets  = data.markets || {};
+  var keys     = Object.keys(markets);
+  var maxModal = keys.length ? Math.max.apply(null, keys.map(function(k){ return markets[k].modal; })) : 0;
+
+  try {
+    var res = await fetch('/prices/advice', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        crop:        currentCrop,
+        ui_lang:     currentPriceLang,
+        modal_price: maxModal,
+        trend:       (data.trend||{}).trend || 'stable',
+        change:      (data.trend||{}).change || '0%'
+      })
+    });
+    var result = await res.json();
+    if (result.success) {
+      currentAdvice = result.advice;
+      box.innerHTML = '';
+      box.textContent = result.advice;
+      document.getElementById('speakPriceBtn').style.display = 'inline-flex';
+      document.getElementById('speakPriceBtnText').textContent = L.speakBtn;
+    } else {
+      box.innerHTML = '<span class="advice-loading">⚠️ ' + (result.message||'Error') + '</span>';
+    }
+  } catch(e) {
+    box.innerHTML = '<span class="advice-loading">⚠️ Error. Please try again.</span>';
+  }
+
+  btn.disabled = false;
+  document.getElementById('askAiBtnText').textContent = L.askBtn;
+}
+
+// ══════════════════════════════════════
+// SPEAK ADVICE
+// ══════════════════════════════════════
+function loadVoices(){ var v=window.speechSynthesis.getVoices(); if(v.length) cachedVoices=v; }
+window.speechSynthesis.onvoiceschanged = loadVoices; loadVoices();
+function pickVoice(lang){
+  var voices=cachedVoices.length?cachedVoices:window.speechSynthesis.getVoices();
+  var v=voices.find(function(x){return x.lang===lang;});
+  if(v) return v;
+  var prefix=lang.split('-')[0];
+  v=voices.find(function(x){return x.lang.toLowerCase().startsWith(prefix);});
+  if(v) return v;
+  if(prefix==='mr'){v=voices.find(function(x){return x.lang.startsWith('hi');});if(v)return v;}
+  return null;
+}
+
+function speakAdvice() {
+  var L    = PL[currentPriceLang] || PL.mr;
+  var btn  = document.getElementById('speakPriceBtn');
+  var btnT = document.getElementById('speakPriceBtnText');
+  window.speechSynthesis.cancel();
+  if (isSpeaking) {
+    isSpeaking = false; btn.classList.remove('speaking'); btnT.textContent = L.speakBtn; return;
+  }
+  if (!currentAdvice) return;
+  var lang = currentPriceLang === 'mr' ? 'mr-IN' : currentPriceLang === 'hi' ? 'hi-IN' : 'en-IN';
+  var utt  = new SpeechSynthesisUtterance(currentAdvice);
+  utt.lang = lang; utt.rate = lang==='mr-IN'?0.82:0.88; utt.pitch=1; utt.volume=1;
+  var voice = pickVoice(lang); if(voice) utt.voice=voice;
+  utt.onstart = function(){ isSpeaking=true; btn.classList.add('speaking'); btnT.textContent=L.stopBtn; };
+  utt.onend = utt.onerror = function(){ isSpeaking=false; btn.classList.remove('speaking'); btnT.textContent=L.speakBtn; };
+  window.speechSynthesis.speak(utt);
+}
+
+// ══════════════════════════════════════
+// INIT
+// ══════════════════════════════════════
+document.addEventListener('DOMContentLoaded', function() {
+  applyLang();
+  // Load prices for all crops in background
+  var crops = {{ crops.keys() | list | tojson }};
+  crops.forEach(function(crop, i) {
+    setTimeout(function(){ loadCropPrice(crop); }, i * 120);
+  });
+});
+</script>
+{% endblock %}

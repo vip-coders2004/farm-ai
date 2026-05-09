@@ -1,0 +1,408 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ══════════════════════════════════════
+   DASHBOARD HERO
+══════════════════════════════════════ */
+.dash-hero {
+  background: linear-gradient(135deg,#1a4a1a,#2d7a2d);
+  padding: 28px 24px; color:#fff;
+}
+.dash-hero-inner {
+  max-width:1100px; margin:0 auto;
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px;
+}
+.dash-greeting h1 { font-family:'Sora',sans-serif; font-size:24px; font-weight:800; margin-bottom:4px; }
+.dash-greeting p  { font-size:13px; opacity:.8; }
+.dash-date { font-size:12px; opacity:.65; background:rgba(255,255,255,.12); padding:6px 14px; border-radius:20px; }
+
+/* ══════════════════════════════════════
+   LAYOUT
+══════════════════════════════════════ */
+.dash-wrap { max-width:1100px; margin:0 auto; padding:24px 16px; }
+
+/* ══════════════════════════════════════
+   STATS ROW
+══════════════════════════════════════ */
+.stats-row {
+  display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:24px;
+}
+.stat-card {
+  background:#fff; border-radius:16px; border:1px solid #e0e8d8;
+  padding:18px 16px; text-align:center; transition:transform .2s, box-shadow .2s;
+}
+.stat-card:hover { transform:translateY(-3px); box-shadow:0 8px 24px rgba(0,0,0,.08); }
+.stat-icon { font-size:28px; margin-bottom:8px; }
+.stat-num  { font-family:'Sora',sans-serif; font-size:22px; font-weight:800; color:#1a4a1a; margin-bottom:3px; }
+.stat-label{ font-size:12px; color:#6b7c6b; }
+
+/* ══════════════════════════════════════
+   LIVE MANDI PRICES WIDGET
+══════════════════════════════════════ */
+.mandi-widget {
+  background:#fff; border-radius:16px; border:1px solid #e0e8d8;
+  overflow:hidden; margin-bottom:24px;
+}
+.mandi-widget-header {
+  background:linear-gradient(135deg,#1a3a5c,#2d6fa0);
+  padding:14px 20px; display:flex; align-items:center; justify-content:space-between;
+}
+.mandi-widget-title { font-family:'Sora',sans-serif; font-size:15px; font-weight:700; color:#fff; }
+.mandi-view-all {
+  font-size:12px; color:rgba(255,255,255,.85); text-decoration:none;
+  background:rgba(255,255,255,.15); padding:4px 12px; border-radius:20px;
+  transition:background .2s;
+}
+.mandi-view-all:hover { background:rgba(255,255,255,.25); }
+.mandi-scroll {
+  display:flex; gap:12px; padding:16px; overflow-x:auto; scrollbar-width:none;
+}
+.mandi-scroll::-webkit-scrollbar{display:none;}
+.mandi-price-pill {
+  flex-shrink:0; background:#f5f7f0; border:1.5px solid #e0e8d8;
+  border-radius:14px; padding:12px 16px; min-width:130px; cursor:pointer;
+  transition:all .2s; text-align:center; text-decoration:none; display:block;
+}
+.mandi-price-pill:hover { border-color:#2d7a2d; transform:translateY(-2px); background:#f0faf0; }
+.mandi-pill-emoji { font-size:26px; margin-bottom:4px; }
+.mandi-pill-name  { font-size:12px; font-weight:600; color:#2a3a2a; margin-bottom:2px; }
+.mandi-pill-price { font-size:16px; font-weight:800; color:#1a5c1a; font-family:'Sora',sans-serif; }
+.mandi-pill-unit  { font-size:10px; color:#6b7c6b; }
+.mandi-pill-trend { font-size:11px; font-weight:600; margin-top:3px; }
+.trend-up-text   { color:#2e7d32; }
+.trend-down-text { color:#c62828; }
+.trend-stb-text  { color:#6b7c6b; }
+
+/* ══════════════════════════════════════
+   QUICK ACTIONS
+══════════════════════════════════════ */
+.section-label {
+  font-family:'Sora',sans-serif; font-size:16px; font-weight:700;
+  color:#1a4a1a; margin-bottom:14px;
+}
+.quick-grid {
+  display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:24px;
+}
+.quick-card {
+  border-radius:16px; padding:20px 16px; text-align:center;
+  text-decoration:none; display:block; transition:transform .2s, box-shadow .2s;
+  color:#fff;
+}
+.quick-card:hover { transform:translateY(-4px); box-shadow:0 10px 28px rgba(0,0,0,.15); }
+.quick-card span  { font-size:32px; display:block; margin-bottom:10px; }
+.quick-card h3    { font-family:'Sora',sans-serif; font-size:14px; font-weight:700; margin-bottom:5px; }
+.quick-card p     { font-size:11px; opacity:.82; line-height:1.4; }
+.quick-green  { background:linear-gradient(135deg,#1a5c1a,#2d8a2d); }
+.quick-blue   { background:linear-gradient(135deg,#1a4a8a,#2d6fd4); }
+.quick-orange { background:linear-gradient(135deg,#bf5c00,#e07b00); }
+.quick-teal   { background:linear-gradient(135deg,#00695c,#00897b); }
+
+/* ══════════════════════════════════════
+   TWO-COL LAYOUT
+══════════════════════════════════════ */
+.dash-two-col { display:grid; grid-template-columns:1.3fr 1fr; gap:20px; }
+
+/* ══════════════════════════════════════
+   RECENT SCANS TABLE
+══════════════════════════════════════ */
+.dash-card { background:#fff; border-radius:16px; border:1px solid #e0e8d8; overflow:hidden; }
+.dash-card-header { padding:14px 18px; border-bottom:1px solid #f0f0f0; display:flex; align-items:center; justify-content:space-between; }
+.dash-card-title  { font-family:'Sora',sans-serif; font-size:14px; font-weight:700; color:#1a4a1a; }
+.data-table { width:100%; border-collapse:collapse; }
+.data-table th { background:#f5f7f0; padding:9px 14px; text-align:left; font-size:11px; font-weight:700; color:#4a5a4a; border-bottom:2px solid #e0e8d8; }
+.data-table td { padding:10px 14px; border-bottom:1px solid #f5f5f5; font-size:13px; color:#2a3a2a; }
+.data-table tr:last-child td { border-bottom:none; }
+.data-table tr:hover td { background:#f8fdf8; }
+.sev-pill { display:inline-block; padding:2px 9px; border-radius:10px; font-size:11px; font-weight:700; }
+.sev-high   { background:#ffebee; color:#c62828; }
+.sev-medium { background:#fff8e1; color:#f57f17; }
+.sev-low    { background:#e8f5e9; color:#2e7d32; }
+.empty-state { padding:32px; text-align:center; color:#a0b0a0; font-size:13px; }
+.empty-state span { font-size:36px; display:block; margin-bottom:8px; }
+
+/* ══════════════════════════════════════
+   TIPS SIDEBAR
+══════════════════════════════════════ */
+.tip-sidebar { display:flex; flex-direction:column; gap:14px; }
+.tip-widget { background:#fff; border-radius:16px; border:1px solid #e0e8d8; padding:16px 18px; }
+.tip-widget-title { font-family:'Sora',sans-serif; font-size:13px; font-weight:700; color:#1a4a1a; margin-bottom:10px; }
+.tip-item { display:flex; gap:8px; font-size:12px; color:#4a5a4a; margin-bottom:7px; line-height:1.5; }
+
+.weather-mini { background:linear-gradient(135deg,#1a4a8a,#2d6fd4); border-radius:16px; padding:16px 18px; color:#fff; }
+.weather-mini-title { font-size:12px; opacity:.8; margin-bottom:10px; }
+.weather-mini-temp  { font-family:'Sora',sans-serif; font-size:32px; font-weight:800; }
+.weather-mini-row   { display:flex; gap:14px; margin-top:10px; font-size:12px; opacity:.85; }
+.wm-item { display:flex; align-items:center; gap:4px; }
+
+/* ══════════════════════════════════════
+   RESPONSIVE
+══════════════════════════════════════ */
+@media(max-width:900px) {
+  .stats-row  { grid-template-columns:repeat(2,1fr); }
+  .quick-grid { grid-template-columns:repeat(2,1fr); }
+  .dash-two-col { grid-template-columns:1fr; }
+}
+@media(max-width:500px) {
+  .stats-row  { grid-template-columns:repeat(2,1fr); }
+  .quick-grid { grid-template-columns:repeat(2,1fr); }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Hero -->
+<div class="dash-hero">
+  <div class="dash-hero-inner">
+    <div class="dash-greeting">
+      <h1>👋 नमस्ते, {{ user.name }}!</h1>
+      <p>{{ user.district }}, {{ user.state }} · {{ user.primary_crop }} · {{ user.land_size.title() }}</p>
+    </div>
+    <div class="dash-date" id="dashDate">📅 Loading...</div>
+  </div>
+</div>
+
+<div class="dash-wrap">
+
+  <!-- Stats Row -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-icon">🔬</div>
+      <div class="stat-num">{{ user.scans|length }}</div>
+      <div class="stat-label">Disease Scans</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">📋</div>
+      <div class="stat-num">{{ user.searches|length }}</div>
+      <div class="stat-label">Scheme Searches</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">🌾</div>
+      <div class="stat-num" style="font-size:14px;padding-top:4px">{{ user.primary_crop }}</div>
+      <div class="stat-label">Primary Crop</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">📐</div>
+      <div class="stat-num" style="font-size:14px;padding-top:4px">{{ user.land_size.title() }}</div>
+      <div class="stat-label">Farm Size</div>
+    </div>
+  </div>
+
+  <!-- ── Live Mandi Prices Widget ── -->
+  <div class="mandi-widget">
+    <div class="mandi-widget-header">
+      <div class="mandi-widget-title">📊 आजचे बाजारभाव — Live Mandi Prices</div>
+      <a href="{{ url_for('prices.index') }}" class="mandi-view-all">View All →</a>
+    </div>
+    <div class="mandi-scroll" id="mandiScroll">
+      <!-- Loaded by JS -->
+      <div style="padding:20px;color:#a0b0a0;font-size:13px">Loading prices...</div>
+    </div>
+  </div>
+
+  <!-- ── Quick Actions ── -->
+  <div class="section-label">⚡ Quick Actions</div>
+  <div class="quick-grid">
+    <a href="{{ url_for('chatbot.index') }}" class="quick-card quick-green">
+      <span>🔬</span>
+      <h3>Disease Detect</h3>
+      <p>Upload crop photo for AI diagnosis</p>
+    </a>
+    <a href="{{ url_for('weather.index') }}" class="quick-card quick-blue">
+      <span>🌦️</span>
+      <h3>Crop Advisor</h3>
+      <p>Today's weather-based crop advice</p>
+    </a>
+    <a href="{{ url_for('schemes.index') }}" class="quick-card quick-orange">
+      <span>📋</span>
+      <h3>Gov Schemes</h3>
+      <p>Check your latest eligibility</p>
+    </a>
+    <a href="{{ url_for('prices.index') }}" class="quick-card quick-teal">
+      <span>📊</span>
+      <h3>Mandi Prices</h3>
+      <p>Live crop prices + AI selling advice</p>
+    </a>
+  </div>
+
+  <!-- ── Two Col: Scans + Tips ── -->
+  <div class="dash-two-col">
+
+    <!-- Recent scans -->
+    <div class="dash-card">
+      <div class="dash-card-header">
+        <div class="dash-card-title">🔬 Recent Disease Scans</div>
+        <a href="{{ url_for('chatbot.index') }}" style="font-size:12px;color:#2d7a2d;text-decoration:none">+ New Scan</a>
+      </div>
+      {% if recent_scans %}
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Crop</th>
+            <th>Disease</th>
+            <th>Severity</th>
+            <th>Confidence</th>
+            <th>Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in recent_scans %}
+          <tr>
+            <td>{{ s.crop_type or '—' }}</td>
+            <td>{{ s.disease_name or '—' }}</td>
+            <td><span class="sev-pill sev-{{ (s.severity or 'low')|lower }}">{{ s.severity or 'N/A' }}</span></td>
+            <td>{{ s.confidence|int if s.confidence else '—' }}%</td>
+            <td>{{ s.scanned_at.strftime('%d %b %Y') }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="empty-state">
+        <span>🌱</span>
+        No scans yet. Upload a crop photo to detect diseases!<br>
+        <a href="{{ url_for('chatbot.index') }}" style="color:#2d7a2d;font-weight:600;margin-top:8px;display:inline-block">Start First Scan →</a>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Sidebar -->
+    <div class="tip-sidebar">
+
+      <!-- Mini Weather -->
+      <div class="weather-mini" id="dashWeather">
+        <div class="weather-mini-title">🌤️ Today's Weather — Nashik</div>
+        <div class="weather-mini-temp" id="dwTemp">28°C</div>
+        <div style="font-size:13px;opacity:.85;margin-top:2px" id="dwDesc">Partly Cloudy</div>
+        <div class="weather-mini-row">
+          <div class="wm-item">💧 <span id="dwHum">68%</span></div>
+          <div class="wm-item">💨 <span id="dwWind">14km/h</span></div>
+          <div class="wm-item">🌧️ <span id="dwRain">12mm</span></div>
+        </div>
+      </div>
+
+      <!-- Farming Tips -->
+      <div class="tip-widget">
+        <div class="tip-widget-title">💡 आजच्या शेती टिप्स</div>
+        <div class="tip-item">🌱 पिकांचे निरीक्षण करा — रोगाची लक्षणे लवकर ओळखा</div>
+        <div class="tip-item">💧 सिंचन वेळापत्रक तपासा — आज पाऊस येण्याची शक्यता</div>
+        <div class="tip-item">📊 मंडीचे भाव वाढत आहेत — विक्रीचा निर्णय घ्या</div>
+        <div class="tip-item">🔬 कोणताही संशय आला तर फोटो अपलोड करा</div>
+      </div>
+
+      <!-- Primary crop price -->
+      <div class="dash-card" id="mycropprice" style="padding:16px 18px">
+        <div class="tip-widget-title" style="margin-bottom:12px">
+          🌾 {{ user.primary_crop }} — आजचा भाव
+        </div>
+        <div id="myCropPriceBox" style="font-size:13px;color:#6b7c6b">Loading...</div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ── Date ──────────────────────────────────────
+document.getElementById('dashDate').textContent =
+  '📅 ' + new Date().toLocaleDateString('mr-IN', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
+
+// ── Load mandi prices for widget ──────────────
+var WIDGET_CROPS = [
+  {key:'onion',      emoji:'🧅', name:'कांदा'},
+  {key:'tomato',     emoji:'🍅', name:'टोमॅटो'},
+  {key:'wheat',      emoji:'🌾', name:'गहू'},
+  {key:'cotton',     emoji:'🪴', name:'कापूस'},
+  {key:'soybean',    emoji:'🫘', name:'सोयाबीन'},
+  {key:'maize',      emoji:'🌽', name:'मका'},
+  {key:'potato',     emoji:'🥔', name:'बटाटा'},
+  {key:'groundnut',  emoji:'🥜', name:'शेंगदाणे'},
+  {key:'grapes',     emoji:'🍇', name:'द्राक्ष'},
+  {key:'pomegranate',emoji:'🍎', name:'डाळिंब'},
+];
+
+async function loadMandiWidget() {
+  var scroll = document.getElementById('mandiScroll');
+  scroll.innerHTML = '';
+  for (var i=0; i<WIDGET_CROPS.length; i++) {
+    var crop = WIDGET_CROPS[i];
+    try {
+      var res  = await fetch('/prices/data?crop=' + crop.key);
+      var data = await res.json();
+      if (!data.success) continue;
+      var markets = data.markets;
+      var keys    = Object.keys(markets);
+      var maxModal= Math.max.apply(null, keys.map(function(k){return markets[k].modal;}));
+      var t       = data.trend;
+      var tArrow  = t.trend==='up' ? '↑' : t.trend==='down' ? '↓' : '→';
+      var tClass  = t.trend==='up' ? 'trend-up-text' : t.trend==='down' ? 'trend-down-text' : 'trend-stb-text';
+      var pill = document.createElement('a');
+      pill.href      = '/prices/';
+      pill.className = 'mandi-price-pill';
+      pill.innerHTML =
+        '<div class="mandi-pill-emoji">' + crop.emoji + '</div>' +
+        '<div class="mandi-pill-name">'  + crop.name  + '</div>' +
+        '<div class="mandi-pill-price">₹' + maxModal.toLocaleString('en-IN') + '</div>' +
+        '<div class="mandi-pill-unit">per ' + data.unit + '</div>' +
+        '<div class="mandi-pill-trend ' + tClass + '">' + tArrow + ' ' + t.change + '</div>';
+      scroll.appendChild(pill);
+    } catch(e) {}
+  }
+}
+
+// ── Primary crop price ────────────────────────
+async function loadMyCropPrice() {
+  var cropName = '{{ user.primary_crop }}'.toLowerCase().split(' ')[0];
+  var box = document.getElementById('myCropPriceBox');
+  try {
+    var res  = await fetch('/prices/data?crop=' + cropName);
+    var data = await res.json();
+    if (data.success) {
+      var markets = data.markets;
+      var keys    = Object.keys(markets);
+      var maxModal= Math.max.apply(null, keys.map(function(k){return markets[k].modal;}));
+      var bestKey = keys.find(function(k){return markets[k].modal===maxModal;});
+      var t       = data.trend;
+      var tArrow  = t.trend==='up'?'↑':t.trend==='down'?'↓':'→';
+      var tColor  = t.trend==='up'?'#2e7d32':t.trend==='down'?'#c62828':'#6b7c6b';
+      box.innerHTML =
+        '<div style="font-family:Sora,sans-serif;font-size:26px;font-weight:800;color:#1a5c1a">₹' + maxModal.toLocaleString('en-IN') + '</div>' +
+        '<div style="font-size:12px;color:#6b7c6b;margin-bottom:6px">per ' + data.unit + ' · ' + bestKey + ' मंडी</div>' +
+        '<div style="font-size:12px;font-weight:600;color:' + tColor + '">' + tArrow + ' ' + t.change + ' — ' + t.reason + '</div>' +
+        '<a href="/prices/" style="font-size:12px;color:#2d7a2d;font-weight:600;margin-top:8px;display:inline-block">सर्व मंडी भाव पहा →</a>';
+    } else {
+      box.innerHTML = '<a href="/prices/" style="color:#2d7a2d;font-weight:600;font-size:13px">मंडी भाव पहा →</a>';
+    }
+  } catch(e) {
+    box.innerHTML = '<a href="/prices/" style="color:#2d7a2d;font-weight:600;font-size:13px">मंडी भाव पहा →</a>';
+  }
+}
+
+// ── Mini weather ──────────────────────────────
+async function loadDashWeather() {
+  try {
+    var res  = await fetch('/weather/data?city=nashik');
+    var data = await res.json();
+    if (data.success) {
+      var w = data.weather;
+      document.getElementById('dwTemp').textContent = w.temp + '°C';
+      document.getElementById('dwDesc').textContent = w.desc;
+      document.getElementById('dwHum').textContent  = w.humidity + '%';
+      document.getElementById('dwWind').textContent = w.wind + 'km/h';
+      document.getElementById('dwRain').textContent = w.rainfall + 'mm';
+    }
+  } catch(e) {}
+}
+
+// ── Init ──────────────────────────────────────
+loadMandiWidget();
+loadMyCropPrice();
+loadDashWeather();
+</script>
+{% endblock %}

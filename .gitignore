@@ -1,0 +1,20 @@
+# Python cache files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment files
+.env
+.env.*
+
+# Virtual environments
+venv/
+venv*/
+
+# IDE/editor directories
+.vscode/
+.idea/
+
+# Misc
+*.sqlite3
+*.log

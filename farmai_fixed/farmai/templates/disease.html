@@ -1,0 +1,800 @@
+{% extends 'base.html' %}
+{% block title %}Disease Detection{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ── Upload page specific styles ── */
+.result-wrapper { display:none; margin-top:24px; }
+.result-wrapper.show { display:block; animation: fadeUp .4s ease; }
+@keyframes fadeUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:none; } }
+
+/* Disease header card */
+.disease-header-card {
+  background: #fff;
+  border-radius: 16px;
+  border: 1px solid #e0e8d8;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+.disease-hero {
+  padding: 24px;
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+}
+.disease-crop-img {
+  width: 110px; height: 110px;
+  border-radius: 12px;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 2px solid #e0e8d8;
+}
+.disease-main-info { flex: 1; }
+.disease-name-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:6px; }
+.disease-name { font-family:'Sora',sans-serif; font-size:22px; font-weight:800; color:#1a2e1a; }
+.scientific-name { font-size:13px; color:#6b7c6b; font-style:italic; margin-bottom:10px; }
+.disease-badges { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+.badge { display:inline-flex; align-items:center; gap:4px; border-radius:20px; padding:4px 12px; font-size:12px; font-weight:700; }
+.badge-high     { background:#ffebee; color:#c62828; border:1px solid #ffcdd2; }
+.badge-medium   { background:#fff8e1; color:#e65100; border:1px solid #ffe082; }
+.badge-low      { background:#e8f5e8; color:#2e7d32; border:1px solid #c8e6c9; }
+.badge-none     { background:#e8f5e8; color:#2e7d32; border:1px solid #c8e6c9; }
+.badge-crop     { background:#e3f2fd; color:#1565c0; border:1px solid #bbdefb; }
+.badge-urgency-red  { background:#ffebee; color:#b71c1c; border:1px solid #ffcdd2; }
+.badge-urgency-org  { background:#fff3e0; color:#e65100; border:1px solid #ffe0b2; }
+.badge-urgency-grn  { background:#e8f5e8; color:#2e7d32; border:1px solid #c8e6c9; }
+
+.conf-row { display:flex; justify-content:space-between; font-size:13px; margin-bottom:5px; }
+.conf-bar { height:8px; border-radius:4px; background:#e0e8d8; overflow:hidden; }
+.conf-fill { height:100%; background:linear-gradient(90deg,#4caf50,#2d7a2d); border-radius:4px; transition:width .9s ease; }
+
+.disease-desc { font-size:14px; color:#4a5a4a; line-height:1.7; padding:0 24px 20px; }
+
+.yield-loss-bar {
+  background:#fff8e1; border-top:1px solid #ffe082;
+  padding:12px 24px; font-size:13px; color:#5d4037;
+  display:flex; align-items:center; gap:8px;
+}
+
+/* Section cards */
+.info-card {
+  background:#fff; border-radius:16px; border:1px solid #e0e8d8;
+  padding:20px 24px; margin-bottom:16px;
+}
+.info-card-title {
+  font-family:'Sora',sans-serif; font-size:16px; font-weight:700;
+  color:#1a4a1a; margin-bottom:14px;
+  display:flex; align-items:center; gap:8px;
+}
+
+/* Symptoms */
+.symptom-list { list-style:none; }
+.symptom-list li {
+  display:flex; align-items:flex-start; gap:10px;
+  padding:8px 0; border-bottom:1px solid #f5f7f0;
+  font-size:14px; color:#3a4a3a; line-height:1.5;
+}
+.symptom-list li:last-child { border-bottom:none; }
+.sym-dot { width:8px; height:8px; border-radius:50%; background:#e65100; flex-shrink:0; margin-top:6px; }
+
+/* Recovery steps */
+.recovery-list { list-style:none; counter-reset:steps; }
+.recovery-list li {
+  counter-increment:steps;
+  display:flex; align-items:flex-start; gap:14px;
+  padding:12px 0; border-bottom:1px solid #f5f7f0;
+  font-size:14px; color:#3a4a3a; line-height:1.6;
+}
+.recovery-list li:last-child { border-bottom:none; }
+.recovery-num {
+  width:30px; height:30px; border-radius:50%; flex-shrink:0;
+  background:linear-gradient(135deg,#2d7a2d,#1a5c1a);
+  color:#fff; font-weight:800; font-size:13px;
+  display:flex; align-items:center; justify-content:center;
+  font-family:'Sora',sans-serif;
+}
+
+/* Medicine cards */
+.medicine-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.medicine-card {
+  background:#f8fdf8; border:1.5px solid #c8e0c8;
+  border-radius:12px; padding:16px;
+}
+.med-header { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+.med-icon { font-size:28px; }
+.med-name { font-weight:700; font-size:15px; color:#1a4a1a; }
+.med-type { font-size:11px; color:#6b7c6b; margin-top:2px; }
+.med-row { display:flex; gap:6px; margin-bottom:6px; font-size:13px; }
+.med-label { color:#6b7c6b; font-weight:500; min-width:75px; }
+.med-val { color:#1a2e1a; }
+.med-avail { font-size:11px; color:#2d7a2d; font-weight:600; margin-top:8px; background:#e8f5e8; padding:4px 10px; border-radius:8px; display:inline-block; }
+
+/* Organic remedy */
+.organic-box {
+  background:linear-gradient(135deg,#f1f8e9,#e8f5e8);
+  border:1.5px solid #a5d6a7; border-radius:12px; padding:16px 20px;
+  font-size:14px; color:#1b5e20; line-height:1.7;
+}
+
+/* Prevention tips */
+.prevention-list { list-style:none; }
+.prevention-list li {
+  display:flex; gap:12px; padding:10px 0;
+  border-bottom:1px solid #f5f7f0; font-size:14px; color:#3a4a3a; line-height:1.5;
+}
+.prevention-list li:last-child { border-bottom:none; }
+.prev-icon { font-size:20px; flex-shrink:0; }
+
+/* Affected parts tag */
+.affected-tag {
+  background:#fff3e0; color:#e65100; border:1px solid #ffe082;
+  border-radius:20px; padding:3px 12px; font-size:12px; font-weight:600;
+}
+
+/* Healthy crop result */
+.healthy-banner {
+  background:linear-gradient(135deg,#1a4a1a,#2d7a2d);
+  border-radius:16px; padding:32px; text-align:center; color:#fff; margin-bottom:16px;
+}
+.healthy-banner .big-icon { font-size:64px; margin-bottom:12px; }
+.healthy-banner h2 { font-size:24px; font-weight:800; margin-bottom:6px; }
+.healthy-banner p { font-size:15px; opacity:.85; }
+
+/* ── Voice Button ── */
+.voice-section {
+  background: linear-gradient(135deg, #e8f5e8, #f0faf0);
+  border: 2px dashed #a8c4a8;
+  border-radius: 16px;
+  padding: 24px 20px;
+  text-align: center;
+  margin-bottom: 16px;
+}
+.voice-section h3 { font-family:'Sora',sans-serif; font-size:16px; font-weight:700; color:#1a4a1a; margin-bottom:6px; }
+.voice-section p  { font-size:13px; color:#6b7c6b; margin-bottom:14px; }
+.voice-btn {
+  width:80px; height:80px; border-radius:50%;
+  background:linear-gradient(135deg,#2d7a2d,#1a5c1a);
+  border:none; color:#fff; font-size:36px; cursor:pointer;
+  margin:0 auto 10px; display:flex; align-items:center; justify-content:center;
+  transition:transform .2s, box-shadow .2s;
+  box-shadow:0 4px 16px rgba(45,122,45,.35);
+}
+.voice-btn:hover { transform:scale(1.08); }
+.voice-btn.listening {
+  background:linear-gradient(135deg,#c62828,#b71c1c);
+  animation:voicePulse 1s infinite;
+  box-shadow:0 4px 16px rgba(198,40,40,.5);
+}
+@keyframes voicePulse {
+  0%,100%{transform:scale(1);} 50%{transform:scale(1.12);}
+}
+.voice-status { font-size:14px; font-weight:600; color:#2d7a2d; min-height:20px; }
+.voice-status.listening { color:#c62828; }
+.voice-transcript {
+  background:#fff; border:1px solid #c8e0c8; border-radius:10px;
+  padding:10px 14px; font-size:14px; color:#1a2e1a;
+  margin-top:10px; min-height:38px; text-align:left;
+  display:none; line-height:1.6;
+}
+.voice-lang-row { display:flex; gap:8px; justify-content:center; margin-bottom:14px; flex-wrap:wrap; }
+.lang-pill {
+  padding:6px 16px; border-radius:20px; border:2px solid #c8e0c8;
+  background:#fff; font-size:13px; font-weight:600; color:#2d7a2d;
+  cursor:pointer; transition:all .2s;
+}
+.lang-pill.active { background:#2d7a2d; color:#fff; border-color:#2d7a2d; }
+.speak-result-btn {
+  display:inline-flex; align-items:center; gap:6px;
+  background:#e8f5e8; border:1.5px solid #c8e0c8;
+  color:#2d7a2d; border-radius:10px; padding:8px 16px;
+  font-size:13px; font-weight:600; cursor:pointer; margin-top:10px;
+  font-family:'DM Sans',sans-serif; transition:all .2s;
+}
+.speak-result-btn:hover { background:#2d7a2d; color:#fff; }
+.speak-result-btn.speaking { background:#ffebee; color:#c62828; border-color:#ffcdd2; }
+.not-supported { background:#fff8e1; border:1px solid #ffe082; border-radius:10px; padding:10px 14px; font-size:13px; color:#5d4037; margin-top:8px; display:none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-hero page-hero-green">
+  <div class="container">
+    <h1 data-i18n="disease_page_title">🔬 Crop Disease Detection</h1>
+    <p data-i18n="disease_page_sub">Upload a photo of your affected crop — AI will diagnose the disease and provide treatment</p>
+  </div>
+</div>
+
+<div class="container two-col-layout">
+
+  <!-- LEFT: Upload + Results -->
+  <div class="col-main">
+
+
+    <!-- Voice Input Section -->
+    <div class="voice-section" id="voiceSection">
+      <h3>🎤 बोला आणि सांगा / Speak to Describe</h3>
+      <p>शेतकरी, फोटो काढण्यापूर्वी आपल्या पिकाबद्दल बोला<br>
+         <small>Farmer — speak about your crop problem in Marathi or English</small></p>
+
+      <!-- Language selector -->
+      <div class="voice-lang-row">
+        <button class="lang-pill active" onclick="setVoiceLang('mr-IN', this)">🇮🇳 मराठी</button>
+        <button class="lang-pill" onclick="setVoiceLang('hi-IN', this)">हिंदी</button>
+        <button class="lang-pill" onclick="setVoiceLang('en-IN', this)">English</button>
+      </div>
+
+      <!-- Mic button -->
+      <button class="voice-btn" id="voiceBtn" onclick="toggleVoice()">🎤</button>
+      <div class="voice-status" id="voiceStatus">वर दाबा आणि बोला / Tap to speak</div>
+      <div class="voice-transcript" id="voiceTranscript"></div>
+      <div class="not-supported" id="voiceNotSupported">
+        ⚠️ Your browser does not support voice. Please use Chrome on Android or PC.
+      </div>
+    </div>
+
+    <!-- Upload Card -->
+    <div class="card">
+      <h2 class="card-title" data-i18n="upload_card_title">Upload Crop Photo</h2>
+
+      <div class="upload-zone" id="uploadZone" onclick="document.getElementById('cropFile').click()">
+        <input type="file" id="cropFile" accept="image/*" style="display:none" onchange="handleFileSelect(event)">
+        <div id="uploadPlaceholder">
+          <div class="upload-icon">📷</div>
+          <h3 data-i18n="upload_h3">Click or drag photo here</h3>
+          <p data-i18n="upload_p">JPG, PNG, WEBP · Max 10MB<br>Take a close-up of affected leaves</p>
+        </div>
+        <img id="previewImg" style="display:none;width:100%;border-radius:10px;max-height:300px;object-fit:cover;" alt="Crop preview">
+      </div>
+
+      <div class="form-row" style="margin-top:18px">
+        <label class="form-label" data-i18n="crop_label">Crop Type (optional)</label>
+        <select class="form-select" id="cropType">
+          <option value="" data-i18n="crop_auto">Auto-detect from image</option>
+          <option>Tomato / टोमॅटो</option>
+          <option>Wheat / गहू</option>
+          <option>Rice / भात</option>
+          <option>Cotton / कापूस</option>
+          <option>Sugarcane / ऊस</option>
+          <option>Onion / कांदा</option>
+          <option>Soybean / सोयाबीन</option>
+          <option>Maize / मका</option>
+          <option>Potato / बटाटा</option>
+          <option>Groundnut / शेंगदाणे</option>
+          <option>Grapes / द्राक्ष</option>
+          <option>Pomegranate / डाळिंब</option>
+        </select>
+      </div>
+
+      <button class="btn-primary" id="analyzeBtn" onclick="analyzeDisease()" disabled>
+        <span id="analyzeBtnText" data-i18n="analyze_btn">🔬 Analyze with AI</span>
+      </button>
+    </div>
+
+    <!-- ===== RESULT SECTION ===== -->
+    <div class="result-wrapper" id="resultWrapper">
+
+
+      <!-- Speak Result Button -->
+      <div style="text-align:right;margin-bottom:8px">
+        <button class="speak-result-btn" id="speakResultBtn" onclick="speakResult()" style="display:none">
+          🔊 <span id="speakBtnText">ऐका / Listen to Result</span>
+        </button>
+      </div>
+      <!-- Healthy crop -->
+      <div id="healthyBanner" style="display:none">
+        <div class="healthy-banner">
+          <div class="big-icon">✅</div>
+          <h2>Your Crop Looks Healthy!</h2>
+          <p id="healthyDesc">No disease detected. Keep following good farming practices.</p>
+        </div>
+      </div>
+
+      <!-- Disease detected -->
+      <div id="diseaseResult">
+
+        <!-- 1. Disease Header Card -->
+        <div class="disease-header-card">
+          <div class="disease-hero">
+            <img id="resultCropImg" class="disease-crop-img" src="" alt="crop">
+            <div class="disease-main-info">
+              <div class="disease-badges">
+                <span class="badge badge-crop" id="cropBadge">🌱 Tomato</span>
+                <span class="badge" id="severityBadge">⚠️ Medium Severity</span>
+                <span class="badge" id="urgencyBadge">🚨 Treat immediately</span>
+              </div>
+              <div class="disease-name" id="diseaseName">Early Blight</div>
+              <div class="scientific-name" id="scientificName">Alternaria solani</div>
+              <div style="margin-bottom:8px">
+                <span style="font-size:12px;color:#6b7c6b;">Affected parts: </span>
+                <span class="affected-tag" id="affectedParts">Leaves, Stem</span>
+              </div>
+              <div class="conf-row">
+                <span style="font-size:12px;color:#6b7c6b;">AI Confidence</span>
+                <span id="confVal" style="font-size:13px;font-weight:700;color:#2d7a2d;"></span>
+              </div>
+              <div class="conf-bar"><div class="conf-fill" id="confFill"></div></div>
+            </div>
+          </div>
+          <p class="disease-desc" id="diseaseDesc"></p>
+          <div class="yield-loss-bar" id="yieldLossBar">
+            <span>📉</span>
+            <span id="yieldLossText"></span>
+          </div>
+        </div>
+
+        <!-- 2. Symptoms -->
+        <div class="info-card">
+          <div class="info-card-title">🔍 Symptoms to Look For</div>
+          <ul class="symptom-list" id="symptomList"></ul>
+        </div>
+
+        <!-- 3. Recovery Steps -->
+        <div class="info-card">
+          <div class="info-card-title">🛠️ Recovery Steps</div>
+          <ol class="recovery-list" id="recoveryList"></ol>
+        </div>
+
+        <!-- 4. Medicines -->
+        <div class="info-card">
+          <div class="info-card-title">💊 Recommended Medicines</div>
+          <div class="medicine-grid" id="medicineGrid"></div>
+
+          <!-- Organic Remedy -->
+          <div style="margin-top:16px">
+            <div style="font-size:14px;font-weight:700;color:#2e7d32;margin-bottom:8px">🌿 Home / Organic Remedy</div>
+            <div class="organic-box" id="organicRemedy"></div>
+          </div>
+        </div>
+
+        <!-- 5. Prevention Tips -->
+        <div class="info-card">
+          <div class="info-card-title">🛡️ Prevention for Next Season</div>
+          <ul class="prevention-list" id="preventionList"></ul>
+        </div>
+
+      </div><!-- end diseaseResult -->
+    </div><!-- end resultWrapper -->
+
+  </div><!-- end col-main -->
+
+  <!-- RIGHT: History + Tips -->
+  <div class="col-side">
+    <div class="card">
+      <h3 class="card-title" data-i18n="recent_scans">Recent Scans</h3>
+      {% if not session.user_id %}
+        <p class="hint-text">
+          <a href="{{ url_for('auth.login') }}" data-i18n="nav_login">Login</a>
+          <span data-i18n="login_hint"> to save your scan history.</span>
+        </p>
+      {% elif scans %}
+        <div class="history-list">
+          {% for s in scans %}
+          <div class="history-item">
+            <img src="{{ url_for('static', filename=s.image_path) }}" alt="scan" class="history-thumb">
+            <div>
+              <div class="history-disease">{{ s.disease_name or 'Unknown' }}</div>
+              <div class="history-meta">{{ s.crop_type }} · {{ s.scanned_at.strftime('%d %b') }}</div>
+              <span class="history-badge sev-{{ (s.severity or 'low')|lower }}">{{ s.severity or 'N/A' }}</span>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="hint-text" data-i18n="no_scans">No scans yet. Upload your first crop photo!</p>
+      {% endif %}
+    </div>
+
+    <div class="card tip-card">
+      <h3 class="card-title" data-i18n="photo_tips">📸 Photo Tips</h3>
+      <ul class="tip-list">
+        <li data-i18n="tip1">Take close-up of affected leaf or stem</li>
+        <li data-i18n="tip2">Use natural daylight, avoid flash</li>
+        <li data-i18n="tip3">Show both healthy and affected parts</li>
+        <li data-i18n="tip4">Keep camera steady for clear focus</li>
+      </ul>
+    </div>
+
+    <div class="card tip-card">
+      <h3 class="card-title">💊 Common Medicines</h3>
+      <ul class="tip-list">
+        <li><b>Mancozeb 75% WP</b> — Fungal diseases</li>
+        <li><b>Copper Oxychloride</b> — Bacterial leaf spot</li>
+        <li><b>Imidacloprid</b> — Insect pests</li>
+        <li><b>Trichoderma</b> — Organic soil treatment</li>
+        <li><b>Neem Oil</b> — All-purpose organic</li>
+      </ul>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+var uploadedImageSrc = '';
+
+function handleFileSelect(event) {
+  var file = event.target.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    uploadedImageSrc = e.target.result;
+    document.getElementById('previewImg').src = uploadedImageSrc;
+    document.getElementById('previewImg').style.display = 'block';
+    document.getElementById('uploadPlaceholder').style.display = 'none';
+    document.getElementById('resultWrapper').classList.remove('show');
+  };
+  reader.readAsDataURL(file);
+  document.getElementById('analyzeBtn').disabled = false;
+}
+
+// Drag & drop
+var zone = document.getElementById('uploadZone');
+zone.addEventListener('dragover', function(e) { e.preventDefault(); zone.classList.add('drag-over'); });
+zone.addEventListener('dragleave', function() { zone.classList.remove('drag-over'); });
+zone.addEventListener('drop', function(e) {
+  e.preventDefault(); zone.classList.remove('drag-over');
+  var file = e.dataTransfer.files[0];
+  if (file) { document.getElementById('cropFile').files = e.dataTransfer.files; handleFileSelect({ target: { files: [file] } }); }
+});
+
+async function analyzeDisease() {
+  var fileInput = document.getElementById('cropFile');
+  if (!fileInput.files[0]) return;
+
+  var btn = document.getElementById('analyzeBtnText');
+  document.getElementById('analyzeBtn').disabled = true;
+  btn.textContent = t('analyzing_btn');
+
+  var formData = new FormData();
+  formData.append('image', fileInput.files[0]);
+  var cropVal = document.getElementById('cropType').value;
+  formData.append('crop_type', cropVal.split(' /')[0]);
+  formData.append('lang', typeof currentLang !== 'undefined' ? currentLang : 'en');
+
+  try {
+    var res  = await fetch('/disease/analyze', { method: 'POST', body: formData });
+    var data = await res.json();
+    if (data.success) {
+      showResult(data);
+    } else {
+      alert('Error: ' + data.message);
+    }
+  } catch(e) {
+    alert('Network error. Please try again.');
+  }
+
+  document.getElementById('analyzeBtn').disabled = false;
+  btn.setAttribute('data-i18n', 'scan_again');
+  btn.textContent = t('scan_again');
+}
+
+function getMedIcon(type) {
+  var icons = { 'Fungicide':'🍄', 'Pesticide':'🐛', 'Bactericide':'🦠', 'Organic':'🌿', 'Fertilizer':'🌱' };
+  return icons[type] || '💊';
+}
+
+function getUrgencyClass(urgency) {
+  if (!urgency) return 'badge-urgency-grn';
+  var u = urgency.toLowerCase();
+  if (u.includes('immediately')) return 'badge-urgency-red';
+  if (u.includes('3 days')) return 'badge-urgency-org';
+  return 'badge-urgency-grn';
+}
+
+function showResult(data) {
+  var wrapper = document.getElementById('resultWrapper');
+  wrapper.classList.add('show');
+
+  var isHealthy = !data.disease || data.disease === 'No Disease Detected' || data.severity === 'None';
+
+  document.getElementById('healthyBanner').style.display  = isHealthy ? 'block' : 'none';
+  document.getElementById('diseaseResult').style.display  = isHealthy ? 'none'  : 'block';
+
+  if (isHealthy) {
+    if (data.description) document.getElementById('healthyDesc').textContent = data.description;
+    wrapper.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
+
+  // Set uploaded image on result card
+  document.getElementById('resultCropImg').src = uploadedImageSrc || (data.image_path || '');
+
+  // Crop badge
+  document.getElementById('cropBadge').textContent = '🌱 ' + (data.crop_detected || 'Crop');
+
+  // Severity badge
+  var sevBadge = document.getElementById('severityBadge');
+  var sev = (data.severity || 'low').toLowerCase();
+  sevBadge.className = 'badge badge-' + sev;
+  var sevEmoji = sev === 'high' ? '🔴' : sev === 'medium' ? '🟡' : '🟢';
+  sevBadge.textContent = sevEmoji + ' ' + data.severity + ' Severity';
+
+  // Urgency badge
+  var urgBadge = document.getElementById('urgencyBadge');
+  urgBadge.className = 'badge ' + getUrgencyClass(data.urgency);
+  urgBadge.textContent = '⏰ ' + (data.urgency || 'Monitor');
+
+  // Disease name & scientific name
+  document.getElementById('diseaseName').textContent    = data.disease || '';
+  document.getElementById('scientificName').textContent = data.scientific_name ? '(' + data.scientific_name + ')' : '';
+  document.getElementById('affectedParts').textContent  = data.affected_parts || '';
+
+  // Confidence
+  document.getElementById('confVal').textContent      = (data.confidence || 0) + '%';
+  document.getElementById('confFill').style.width     = (data.confidence || 0) + '%';
+
+  // Description
+  document.getElementById('diseaseDesc').textContent  = data.description || '';
+
+  // Yield loss
+  document.getElementById('yieldLossText').textContent = 'Estimated yield loss if untreated: ' + (data.estimated_yield_loss || 'Unknown');
+
+  // Symptoms
+  var symList = document.getElementById('symptomList');
+  symList.innerHTML = (data.symptoms || []).map(function(s) {
+    return '<li><span class="sym-dot"></span>' + s + '</li>';
+  }).join('');
+
+  // Recovery steps
+  var recList = document.getElementById('recoveryList');
+  recList.innerHTML = (data.recovery_steps || []).map(function(s, i) {
+    return '<li><span class="recovery-num">' + (i+1) + '</span>' + s + '</li>';
+  }).join('');
+
+  // Medicines
+  var medGrid = document.getElementById('medicineGrid');
+  medGrid.innerHTML = (data.medicines || []).map(function(m) {
+    return '<div class="medicine-card">' +
+      '<div class="med-header"><span class="med-icon">' + getMedIcon(m.type) + '</span>' +
+      '<div><div class="med-name">' + m.name + '</div><div class="med-type">' + m.type + '</div></div></div>' +
+      '<div class="med-row"><span class="med-label">💧 Dosage:</span><span class="med-val">' + m.dosage + '</span></div>' +
+      '<div class="med-row"><span class="med-label">🔁 Frequency:</span><span class="med-val">' + m.frequency + '</span></div>' +
+      '<div class="med-avail">📍 ' + m.availability + '</div>' +
+    '</div>';
+  }).join('');
+
+  // Organic remedy
+  document.getElementById('organicRemedy').textContent = data.organic_remedy || '';
+
+  // Prevention tips
+  var prevIcons = ['🔄','📐','💧','🌱','☀️'];
+  var prevList = document.getElementById('preventionList');
+  prevList.innerHTML = (data.prevention_tips || []).map(function(tip, i) {
+    return '<li><span class="prev-icon">' + (prevIcons[i] || '✅') + '</span>' + tip + '</li>';
+  }).join('');
+
+  wrapper.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ══════════════════════════════════════════════
+// VOICE INPUT — Speech Recognition
+// ══════════════════════════════════════════════
+var recognition   = null;
+var isListening   = false;
+var voiceLang     = 'mr-IN';
+var voiceText     = '';
+
+function setVoiceLang(lang, btn) {
+  voiceLang = lang;
+  document.querySelectorAll('.lang-pill').forEach(function(b) { b.classList.remove('active'); });
+  btn.classList.add('active');
+  var status = document.getElementById('voiceStatus');
+  var hints  = {
+    'mr-IN': 'वर दाबा आणि बोला / Tap to speak',
+    'hi-IN': 'दबाएं और बोलें / Tap to speak',
+    'en-IN': 'Tap microphone and speak'
+  };
+  status.textContent = hints[lang] || 'Tap to speak';
+}
+
+function toggleVoice() {
+  if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+    document.getElementById('voiceNotSupported').style.display = 'block';
+    return;
+  }
+  if (isListening) {
+    stopVoice();
+  } else {
+    startVoice();
+  }
+}
+
+function startVoice() {
+  var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  recognition           = new SpeechRecognition();
+  recognition.lang        = voiceLang;
+  recognition.continuous  = true;
+  recognition.interimResults = true;
+
+  var btn    = document.getElementById('voiceBtn');
+  var status = document.getElementById('voiceStatus');
+  var trans  = document.getElementById('voiceTranscript');
+
+  recognition.onstart = function() {
+    isListening = true;
+    btn.classList.add('listening');
+    btn.textContent = '⏹';
+    status.textContent  = '🔴 ऐकत आहे... / Listening...';
+    status.classList.add('listening');
+    trans.style.display = 'block';
+    trans.textContent   = '';
+  };
+
+  recognition.onresult = function(event) {
+    var interim = '';
+    var final   = '';
+    for (var i = event.resultIndex; i < event.results.length; i++) {
+      if (event.results[i].isFinal) {
+        final   += event.results[i][0].transcript + ' ';
+      } else {
+        interim += event.results[i][0].transcript;
+      }
+    }
+    voiceText       = final;
+    trans.textContent = (final + interim) || '...';
+  };
+
+  recognition.onerror = function(e) {
+    status.textContent = '⚠️ Error: ' + e.error + '. Please try again.';
+    stopVoice();
+  };
+
+  recognition.onend = function() {
+    if (isListening) {
+      // Auto stopped — finalize
+      finalizeVoice();
+    }
+  };
+
+  recognition.start();
+}
+
+function stopVoice() {
+  if (recognition) recognition.stop();
+  isListening = false;
+  finalizeVoice();
+}
+
+function finalizeVoice() {
+  isListening = false;
+  var btn    = document.getElementById('voiceBtn');
+  var status = document.getElementById('voiceStatus');
+
+  btn.classList.remove('listening');
+  btn.textContent = '🎤';
+  status.classList.remove('listening');
+
+  if (voiceText.trim()) {
+    status.textContent = '✅ सांगितले! / Got it! Now upload your crop photo below.';
+    document.getElementById('voiceTranscript').textContent = '"' + voiceText.trim() + '"';
+    // Store voice text to include in analysis
+    window._voiceContext = voiceText.trim();
+  } else {
+    status.textContent = 'काही ऐकले नाही / Nothing heard. Try again.';
+  }
+}
+
+// ── Override analyzeDisease to include voice context ──
+var _originalAnalyze = analyzeDisease;
+analyzeDisease = async function() {
+  var fileInput = document.getElementById('cropFile');
+  if (!fileInput.files[0]) return;
+
+  var btn = document.getElementById('analyzeBtnText');
+  document.getElementById('analyzeBtn').disabled = true;
+  btn.textContent = t('analyzing_btn');
+
+  var formData = new FormData();
+  formData.append('image', fileInput.files[0]);
+  var cropVal = document.getElementById('cropType').value;
+  formData.append('crop_type', cropVal.split(' /')[0]);
+  formData.append('lang', typeof currentLang !== 'undefined' ? currentLang : 'en');
+
+  // Add voice context if farmer spoke
+  if (window._voiceContext) {
+    formData.append('voice_context', window._voiceContext);
+  }
+
+  try {
+    var res  = await fetch('/disease/analyze', { method: 'POST', body: formData });
+    var data = await res.json();
+    if (data.success) {
+      showResult(data);
+    } else {
+      alert('Error: ' + data.message);
+    }
+  } catch(e) {
+    alert('Network error. Please try again.');
+  }
+
+  document.getElementById('analyzeBtn').disabled = false;
+  btn.setAttribute('data-i18n', 'scan_again');
+  btn.textContent = t('scan_again');
+};
+
+// ══════════════════════════════════════════════
+// VOICE OUTPUT — Text to Speech (Read result aloud)
+// ══════════════════════════════════════════════
+var currentUtterance = null;
+var isSpeaking       = false;
+
+function speakResult() {
+  if (isSpeaking) {
+    window.speechSynthesis.cancel();
+    isSpeaking = false;
+    var btn = document.getElementById('speakResultBtn');
+    btn.classList.remove('speaking');
+    document.getElementById('speakBtnText').textContent = '🔊 ऐका / Listen';
+    return;
+  }
+
+  // Build the text to speak
+  var diseaseName  = document.getElementById('diseaseName').textContent  || '';
+  var description  = document.getElementById('diseaseDesc').textContent  || '';
+  var organicText  = document.getElementById('organicRemedy').textContent || '';
+
+  // Get recovery steps
+  var steps = [];
+  document.querySelectorAll('#recoveryList li').forEach(function(li, i) {
+    steps.push((i+1) + '. ' + li.textContent.trim());
+  });
+
+  // Get medicine names
+  var meds = [];
+  document.querySelectorAll('.med-name').forEach(function(el) {
+    meds.push(el.textContent.trim());
+  });
+
+  // Build speech text
+  var lang   = currentLang === 'mr' ? 'mr-IN' : 'en-IN';
+  var speech = '';
+
+  if (currentLang === 'mr') {
+    speech  = 'पिकाचा रोग: ' + diseaseName + '. ';
+    speech += description + ' ';
+    speech += 'उपचार: ' + steps.join('. ') + '. ';
+    if (meds.length) speech += 'औषधे: ' + meds.join(', ') + '. ';
+    if (organicText) speech += 'घरगुती उपाय: ' + organicText;
+  } else {
+    speech  = 'Disease detected: ' + diseaseName + '. ';
+    speech += description + ' ';
+    speech += 'Treatment steps: ' + steps.join('. ') + '. ';
+    if (meds.length) speech += 'Recommended medicines: ' + meds.join(', ') + '. ';
+    if (organicText) speech += 'Home remedy: ' + organicText;
+  }
+
+  currentUtterance         = new SpeechSynthesisUtterance(speech);
+  currentUtterance.lang    = lang;
+  currentUtterance.rate    = 0.85;
+  currentUtterance.pitch   = 1;
+  currentUtterance.volume  = 1;
+
+  currentUtterance.onstart = function() {
+    isSpeaking = true;
+    var btn = document.getElementById('speakResultBtn');
+    btn.classList.add('speaking');
+    document.getElementById('speakBtnText').textContent = '⏹ थांबवा / Stop';
+  };
+  currentUtterance.onend = currentUtterance.onerror = function() {
+    isSpeaking = false;
+    var btn = document.getElementById('speakResultBtn');
+    btn.classList.remove('speaking');
+    document.getElementById('speakBtnText').textContent = '🔊 ऐका / Listen';
+  };
+
+  window.speechSynthesis.speak(currentUtterance);
+}
+
+// Show speak button when result appears
+var _originalShowResult = showResult;
+showResult = function(data) {
+  _originalShowResult(data);
+  var speakBtn = document.getElementById('speakResultBtn');
+  if (speakBtn && data.disease && data.disease !== 'No Disease Detected') {
+    speakBtn.style.display = 'inline-flex';
+  }
+};
+
+</script>
+{% endblock %}

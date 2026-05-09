@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+{% block title %}Register{% endblock %}
+{% block content %}
+<div class="auth-wrapper">
+  <div class="auth-card" style="max-width:500px">
+    <div class="auth-logo">🌾</div>
+    <h1 class="auth-title" data-i18n="create_account">Create Free Account</h1>
+    <p class="auth-sub" data-i18n="reg_sub">Join thousands of farmers using FarmAI</p>
+    <form id="regForm">
+      <div class="form-grid-2">
+        <div class="form-row">
+          <label class="form-label" data-i18n="name_label">Full Name</label>
+          <input class="form-input" type="text" id="name" data-i18n-ph="name_label" placeholder="Full Name" required>
+        </div>
+        <div class="form-row">
+          <label class="form-label" data-i18n="phone_label">Mobile Number</label>
+          <input class="form-input" type="tel" id="phone" data-i18n-ph="phone_label" placeholder="Mobile Number" required>
+        </div>
+        <div class="form-row">
+          <label class="form-label" data-i18n="password_label">Password</label>
+          <input class="form-input" type="password" id="password" data-i18n-ph="password_placeholder" placeholder="Min 6 characters" required>
+        </div>
+        <div class="form-row">
+          <label class="form-label" data-i18n="email_label">Email (optional)</label>
+          <input class="form-input" type="email" id="email" placeholder="email@example.com">
+        </div>
+        <div class="form-row">
+          <label class="form-label" data-i18n="state_label">State</label>
+          <select class="form-select" id="state">
+            <option data-i18n="state_mh">Maharashtra</option>
+            <option data-i18n="state_up">Uttar Pradesh</option>
+            <option data-i18n="state_mp">Madhya Pradesh</option>
+            <option data-i18n="state_pb">Punjab</option>
+            <option data-i18n="state_gj">Gujarat</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label class="form-label" data-i18n="district_label">District</label>
+          <input class="form-input" type="text" id="district" data-i18n-ph="district_placeholder" placeholder="Nashik" value="Nashik">
+        </div>
+        <div class="form-row">
+          <label class="form-label" data-i18n="land_label">Land Size</label>
+          <select class="form-select" id="land_size">
+            <option value="small"  data-i18n="land_small">Less than 2 acres</option>
+            <option value="medium" data-i18n="land_medium">2–5 acres</option>
+            <option value="large"  data-i18n="land_large">More than 5 acres</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label class="form-label" data-i18n="crop_label2">Primary Crop</label>
+          <select class="form-select" id="primary_crop">
+            <option data-i18n="crop_onion">Onion</option>
+            <option data-i18n="crop_tomato">Tomato</option>
+            <option data-i18n="crop_wheat">Wheat</option>
+            <option data-i18n="crop_rice">Rice</option>
+            <option data-i18n="crop_cotton">Cotton</option>
+            <option data-i18n="crop_sugarcane">Sugarcane</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-error" id="regError" style="display:none"></div>
+      <button type="submit" class="btn-primary" style="width:100%;margin-top:16px">
+        <span data-i18n="register_btn">Create Account →</span>
+      </button>
+    </form>
+    <p class="auth-switch">
+      <span data-i18n="already_reg">Already registered?</span>
+      <a href="{{ url_for('auth.login') }}" data-i18n="login_here">Login here</a>
+    </p>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.getElementById('regForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = e.target.querySelector('[data-i18n]');
+  btn.textContent = t('creating_acc');
+  const res  = await fetch('/auth/register', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
+    name: document.getElementById('name').value, phone: document.getElementById('phone').value,
+    password: document.getElementById('password').value, email: document.getElementById('email').value,
+    state: document.getElementById('state').value, district: document.getElementById('district').value,
+    land_size: document.getElementById('land_size').value, primary_crop: document.getElementById('primary_crop').value,
+  })});
+  const data = await res.json();
+  if (data.success) { window.location.href = data.redirect; }
+  else {
+    const err = document.getElementById('regError');
+    err.textContent = data.message; err.style.display = 'block';
+    btn.textContent = t('register_btn');
+  }
+});
+</script>
+{% endblock %}

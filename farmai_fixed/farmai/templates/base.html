@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}FarmAI{% endblock %} — Smart Farmer Assistant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=DM+Sans:wght@400;500&family=Noto+Sans+Devanagari:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="{{ url_for('main.index') }}" class="nav-logo">
+    <span class="logo-leaf">🌾</span>
+    <span>FarmAI</span>
+  </a>
+
+  <div class="nav-links">
+    <a href="{{ url_for('chatbot.index') }}"  class="nav-link {% if request.blueprint == 'chatbot' %}active{% endif %}" data-i18n="nav_chat">🤖 AI Chat</a>
+    <a href="{{ url_for('weather.index') }}"  class="nav-link {% if request.blueprint == 'weather' %}active{% endif %}" data-i18n="nav_crops">Crop Advisor</a>
+    <a href="{{ url_for('schemes.index') }}"  class="nav-link {% if request.blueprint == 'schemes' %}active{% endif %}" data-i18n="nav_schemes">Schemes</a>
+    <a href="{{ url_for('prices.index') }}"  class="nav-link {% if request.blueprint == 'prices' %}active{% endif %}" data-i18n="nav_prices">Mandi Prices</a>
+    {% if session.user_id %}
+      <a href="{{ url_for('main.dashboard') }}" class="nav-link {% if request.endpoint == 'main.dashboard' %}active{% endif %}" data-i18n="nav_dashboard">Dashboard</a>
+      <a href="{{ url_for('auth.logout') }}"    class="btn-nav" data-i18n="nav_logout">Logout</a>
+    {% else %}
+      <a href="{{ url_for('auth.login') }}"     class="nav-link" data-i18n="nav_login">Login</a>
+      <a href="{{ url_for('auth.register') }}"  class="btn-nav"  data-i18n="nav_register">Register</a>
+    {% endif %}
+    <button id="langToggleBtn" class="lang-toggle-btn" onclick="toggleLang()">मराठी</button>
+  </div>
+
+  <div class="navbar-mobile-right">
+    <button id="langToggleBtnMobile" class="lang-toggle-btn" onclick="toggleLang()">मराठी</button>
+    <button class="hamburger" onclick="toggleMenu()">☰</button>
+  </div>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <a href="{{ url_for('disease.index') }}"  data-i18n="nav_disease">🔬 Disease AI</a>
+  <a href="{{ url_for('chatbot.index') }}"  data-i18n="nav_chat">🤖 AI Chat</a>
+  <a href="{{ url_for('weather.index') }}"  data-i18n="nav_crops">🌦️ Crop Advisor</a>
+  <a href="{{ url_for('schemes.index') }}"  data-i18n="nav_schemes">📋 Gov Schemes</a>
+  <a href="{{ url_for('prices.index') }}"  data-i18n="nav_prices">Mandies Prices</a>
+  {% if session.user_id %}
+    <a href="{{ url_for('main.dashboard') }}" data-i18n="nav_dashboard">📊 Dashboard</a>
+    <a href="{{ url_for('auth.logout') }}"    data-i18n="nav_logout">Logout</a>
+  {% else %}
+    <a href="{{ url_for('auth.login') }}"     data-i18n="nav_login">Login</a>
+    <a href="{{ url_for('auth.register') }}"  data-i18n="nav_register">Register Free</a>
+  {% endif %}
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="flash-container">
+      {% for cat, msg in messages %}
+        <div class="flash flash-{{ cat }}">{{ msg }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+
+<!-- Offline / Slow internet banner -->
+<div id="netBanner" style="display:none;position:fixed;top:64px;left:0;right:0;z-index:9999;padding:9px 16px;text-align:center;font-size:13px;font-weight:600;font-family:'DM Sans',sans-serif;transition:opacity .4s;box-shadow:0 2px 8px rgba(0,0,0,.15);"></div>
+
+<script>
+(function() {
+  var banner = document.getElementById('netBanner');
+  var hideTimer = null;
+  var MSGS = {
+    slow:    { mr:'📶 धीमे इंटरनेट — FarmAI काम करत आहे', en:'📶 Slow internet — FarmAI is still working' },
+    offline: { mr:'❌ इंटरनेट नाही — कनेक्शन तपासा',       en:'❌ No internet — Check your connection' },
+    back:    { mr:'✅ इंटरनेट परत आले — FarmAI तयार आहे',  en:'✅ Internet restored — FarmAI is ready' }
+  };
+  function getLang() {
+    try { return localStorage.getItem('farmai_lang') || 'mr'; } catch(e){ return 'mr'; }
+  }
+  function showBanner(type) {
+    clearTimeout(hideTimer);
+    var lang = getLang(); var m = MSGS[type];
+    banner.textContent = m[lang] || m.mr;
+    banner.style.display = 'block'; banner.style.opacity = '1';
+    var colors = { slow:'linear-gradient(135deg,#e65100,#f57c00)', offline:'linear-gradient(135deg,#b71c1c,#c62828)', back:'linear-gradient(135deg,#1a5c1a,#2d7a2d)' };
+    banner.style.background = colors[type]; banner.style.color = '#fff';
+    if (type === 'back') hideTimer = setTimeout(function(){ banner.style.opacity='0'; setTimeout(function(){ banner.style.display='none'; banner.style.opacity='1'; },400); }, 3000);
+  }
+  window.addEventListener('offline', function(){ showBanner('offline'); });
+  window.addEventListener('online',  function(){ showBanner('back'); });
+})();
+</script>
+
+<main>{% block content %}{% endblock %}</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <p data-i18n="footer_text">🌾 FarmAI — Built for Indian Farmers</p>
+    <p style="font-size:12px;opacity:.6;margin-top:4px" data-i18n="footer_sub">Nashik, Maharashtra · Hackathon Project 2026</p>
+  </div>
+</footer>
+
+<script src="{{ url_for('static', filename='js/lang.js') }}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

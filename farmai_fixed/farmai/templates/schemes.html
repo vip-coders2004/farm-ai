@@ -1,0 +1,623 @@
+{% extends 'base.html' %}
+{% block title %}Government Schemes{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ── Schemes page ── */
+.schemes-hero {
+  background: linear-gradient(135deg, #bf360c, #e65100);
+  padding: 40px 0 0;
+  color: #fff;
+}
+.schemes-hero .container { padding-bottom: 0; }
+.schemes-hero h1 { font-size:28px; font-weight:800; margin-bottom:6px; }
+.schemes-hero p  { font-size:15px; opacity:.85; margin-bottom:24px; }
+.schemes-stats {
+  display: flex; gap: 0;
+  background: rgba(0,0,0,.15); border-radius: 12px 12px 0 0;
+  overflow: hidden; margin-top: 20px;
+}
+.schemes-stat {
+  flex: 1; padding: 14px; text-align: center;
+  border-right: 1px solid rgba(255,255,255,.15);
+}
+.schemes-stat:last-child { border-right: none; }
+.schemes-stat .num { font-family:'Sora',sans-serif; font-size:24px; font-weight:800; }
+.schemes-stat .lbl { font-size:11px; opacity:.75; margin-top:2px; }
+
+/* ── Sticky filter bar ── */
+.filter-bar {
+  background: #fff;
+  border-bottom: 1px solid #e0e8d8;
+  padding: 16px 0;
+  position: sticky; top: 64px; z-index: 90;
+  box-shadow: 0 2px 8px rgba(0,0,0,.06);
+}
+.filter-inner {
+  max-width: 1100px; margin: 0 auto; padding: 0 24px;
+  display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+}
+.filter-select {
+  padding: 8px 14px; border: 1.5px solid #d0dcd0;
+  border-radius: 8px; font-size: 13px; font-family:'DM Sans',sans-serif;
+  color: #1a2e1a; background: #fff; outline: none; cursor: pointer;
+  transition: border-color .2s;
+}
+.filter-select:focus { border-color: #e65100; }
+.filter-btn {
+  padding: 8px 20px; background: linear-gradient(135deg,#bf360c,#e65100);
+  color: #fff; border: none; border-radius: 8px; font-size: 13px;
+  font-weight: 600; cursor: pointer; font-family:'DM Sans',sans-serif;
+  transition: transform .15s;
+}
+.filter-btn:hover { transform: translateY(-1px); }
+.filter-clear {
+  padding: 8px 14px; background: none; border: 1.5px solid #d0dcd0;
+  border-radius: 8px; font-size: 13px; color: #6b7c6b;
+  cursor: pointer; font-family:'DM Sans',sans-serif;
+}
+.filter-clear:hover { border-color: #e65100; color: #e65100; }
+
+/* ── Eligibility banner ── */
+.eligibility-banner {
+  background: linear-gradient(135deg, #1a4a1a, #2d7a2d);
+  border-radius: 16px; padding: 20px 24px; margin: 24px 0;
+  display: flex; align-items: center; gap: 16px; color: #fff;
+}
+.elig-icon { font-size: 40px; flex-shrink: 0; }
+.elig-info h3 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+.elig-info p  { font-size: 13px; opacity: .85; }
+.elig-btn {
+  margin-left: auto; flex-shrink: 0;
+  background: rgba(255,255,255,.2); border: 1.5px solid rgba(255,255,255,.4);
+  color: #fff; border-radius: 10px; padding: 10px 20px;
+  font-size: 14px; font-weight: 700; cursor: pointer;
+  font-family:'Sora',sans-serif; white-space: nowrap;
+  transition: background .2s;
+}
+.elig-btn:hover { background: rgba(255,255,255,.35); }
+
+/* ── Results header ── */
+.results-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin: 20px 0 16px;
+}
+.results-count { font-size:14px; color:#6b7c6b; }
+.results-count strong { color:#e65100; font-size:16px; }
+
+/* ── Category tabs ── */
+.cat-tabs {
+  display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px;
+}
+.cat-tab {
+  padding: 6px 16px; border-radius: 20px; font-size: 12px; font-weight: 600;
+  cursor: pointer; border: 1.5px solid #e0e8d8; background: #fff;
+  color: #6b7c6b; transition: all .2s;
+}
+.cat-tab:hover  { border-color: #e65100; color: #e65100; }
+.cat-tab.active { background: #e65100; border-color: #e65100; color: #fff; }
+
+/* ── Scheme cards grid ── */
+.schemes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 16px;
+}
+
+/* ── Individual scheme card ── */
+.scheme-card {
+  background: #fff; border-radius: 16px;
+  border: 1px solid #e0e8d8; overflow: hidden;
+  transition: box-shadow .2s, transform .2s;
+  display: flex; flex-direction: column;
+}
+.scheme-card:hover { box-shadow: 0 6px 20px rgba(0,0,0,.1); transform: translateY(-2px); }
+.scheme-card.matched { border-color: #2d7a2d; border-width: 2px; }
+
+.scheme-card-top {
+  padding: 18px 20px 14px;
+  display: flex; gap: 14px; align-items: flex-start;
+  border-bottom: 1px solid #f5f7f0;
+}
+.scheme-icon-box {
+  width: 50px; height: 50px; border-radius: 12px; flex-shrink: 0;
+  background: linear-gradient(135deg, #bf360c, #e65100);
+  display: flex; align-items: center; justify-content: center; font-size: 24px;
+}
+.scheme-icon-box.green { background: linear-gradient(135deg, #1a4a1a, #2d7a2d); }
+.scheme-icon-box.blue  { background: linear-gradient(135deg, #1a4a8a, #2d6fd4); }
+
+.scheme-title-area { flex: 1; }
+.scheme-name { font-family:'Sora',sans-serif; font-size:15px; font-weight:700; color:#1a2e1a; margin-bottom:3px; }
+.scheme-ministry { font-size:11px; color:#6b7c6b; }
+.matched-badge {
+  display: inline-block; background: #e8f5e8; color: #2d7a2d;
+  font-size: 10px; font-weight: 700; padding: 2px 8px;
+  border-radius: 10px; border: 1px solid #c8e6c9; margin-top: 4px;
+}
+
+.scheme-card-body { padding: 14px 20px; flex: 1; }
+.scheme-desc { font-size:13px; color:#4a5a4a; line-height:1.6; margin-bottom:12px; }
+
+.scheme-benefit-box {
+  background: #fff8f5; border: 1px solid #ffccbc;
+  border-radius: 8px; padding: 10px 14px;
+  font-size: 13px; font-weight: 600; color: #bf360c;
+  margin-bottom: 12px;
+}
+
+.scheme-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.stag {
+  background: #f5f7f0; color: #4a5a4a; border: 1px solid #e0e8d8;
+  font-size: 11px; padding: 3px 8px; border-radius: 8px;
+}
+
+/* Expandable details */
+.scheme-details { display: none; border-top: 1px solid #f5f7f0; padding-top: 12px; margin-top: 4px; }
+.scheme-details.open { display: block; }
+.detail-row { display: flex; gap: 8px; margin-bottom: 8px; font-size: 13px; }
+.detail-label { color: #6b7c6b; font-weight: 500; min-width: 90px; flex-shrink: 0; }
+.detail-val   { color: #1a2e1a; }
+
+.scheme-card-footer {
+  padding: 12px 20px;
+  background: #fafcf8;
+  border-top: 1px solid #f0f4f0;
+  display: flex; gap: 8px; align-items: center;
+}
+.btn-apply {
+  flex: 1; padding: 9px; background: linear-gradient(135deg,#bf360c,#e65100);
+  color: #fff; border: none; border-radius: 8px; font-size: 13px; font-weight: 600;
+  cursor: pointer; font-family:'DM Sans',sans-serif; text-align: center;
+  text-decoration: none; display: block; transition: transform .15s;
+}
+.btn-apply:hover { transform: translateY(-1px); }
+.btn-details {
+  padding: 9px 14px; background: #fff; border: 1.5px solid #e0e8d8;
+  border-radius: 8px; font-size: 13px; color: #4a5a4a;
+  cursor: pointer; font-family:'DM Sans',sans-serif; transition: all .2s;
+}
+.btn-details:hover { border-color: #e65100; color: #e65100; }
+.btn-helpline {
+  padding: 9px 12px; background: #e8f5e8; border: 1px solid #c8e0c8;
+  border-radius: 8px; font-size: 12px; color: #2d7a2d; font-weight: 600;
+  cursor: pointer; font-family:'DM Sans',sans-serif; white-space: nowrap;
+}
+
+/* ── Eligibility Modal ── */
+.modal-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,.5); z-index: 1000;
+  align-items: center; justify-content: center;
+  padding: 20px;
+}
+.modal-overlay.open { display: flex; }
+.modal-box {
+  background: #fff; border-radius: 20px; padding: 32px;
+  width: 100%; max-width: 480px; max-height: 85vh; overflow-y: auto;
+  box-shadow: 0 20px 60px rgba(0,0,0,.2);
+  animation: modalIn .25s ease;
+}
+@keyframes modalIn { from{opacity:0;transform:scale(.95)} to{opacity:1;transform:none} }
+.modal-title { font-family:'Sora',sans-serif; font-size:20px; font-weight:800; margin-bottom:6px; color:#1a2e1a; }
+.modal-sub   { font-size:13px; color:#6b7c6b; margin-bottom:24px; }
+.modal-close {
+  float: right; background: none; border: none;
+  font-size: 22px; cursor: pointer; color: #6b7c6b; margin-top: -4px;
+}
+.form-row    { margin-bottom: 14px; }
+.form-label  { font-size:13px; font-weight:500; color:#3a4a3a; display:block; margin-bottom:6px; }
+.form-input, .form-select {
+  width:100%; padding:10px 14px; border:1.5px solid #d0dcd0;
+  border-radius:8px; font-size:14px; font-family:'DM Sans',sans-serif;
+  color:#1a2e1a; background:#fff; outline:none; transition:border-color .2s;
+}
+.form-input:focus,.form-select:focus { border-color:#e65100; }
+.modal-btn {
+  width:100%; padding:13px; background:linear-gradient(135deg,#bf360c,#e65100);
+  color:#fff; border:none; border-radius:10px; font-size:15px; font-weight:700;
+  font-family:'Sora',sans-serif; cursor:pointer; margin-top:8px;
+}
+.elig-result-banner {
+  background: linear-gradient(135deg,#1a4a1a,#2d7a2d);
+  border-radius:12px; padding:16px 20px; color:#fff; text-align:center;
+  margin-bottom:20px;
+}
+.elig-result-banner .big { font-size:36px; margin-bottom:6px; }
+.elig-result-banner h3   { font-size:18px; font-weight:800; margin-bottom:4px; }
+.elig-result-banner p    { font-size:13px; opacity:.85; }
+
+/* ── No results ── */
+.no-results {
+  text-align:center; padding:60px 20px; color:#6b7c6b;
+}
+.no-results .icon { font-size:56px; margin-bottom:16px; }
+
+/* ── Responsive ── */
+@media(max-width:700px){
+  .schemes-grid { grid-template-columns:1fr; }
+  .schemes-stats { flex-wrap: wrap; }
+  .schemes-stat { min-width: 50%; }
+  .eligibility-banner { flex-direction:column; text-align:center; }
+  .elig-btn { margin-left:0; width:100%; }
+  .filter-inner { gap:8px; }
+  .filter-select { flex:1; min-width:120px; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Hero -->
+<div class="schemes-hero">
+  <div class="container">
+    <h1 data-i18n="schemes_page_title">📋 Government Schemes Finder</h1>
+    <p data-i18n="schemes_page_sub">Find all central & state schemes — browse all {{ total }} schemes or filter by your profile</p>
+    <div class="schemes-stats">
+      <div class="schemes-stat"><div class="num">{{ total }}</div><div class="lbl">Total Schemes</div></div>
+      <div class="schemes-stat"><div class="num">10</div><div class="lbl">Central Schemes</div></div>
+      <div class="schemes-stat"><div class="num">10</div><div class="lbl">State Schemes</div></div>
+      <div class="schemes-stat"><div class="num">Free</div><div class="lbl">No Cost to Apply</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="container" style="padding-top:24px;padding-bottom:48px">
+
+  <!-- Eligibility Banner -->
+  <div class="eligibility-banner">
+    <div class="elig-icon">🎯</div>
+    <div class="elig-info">
+      {% if user %}
+        <h3>Welcome, {{ user.name }}! Check your eligibility</h3>
+        <p>Based on your profile ({{ user.land_size }} farm, {{ user.primary_crop }}, {{ user.state }}) we can show matched schemes</p>
+      {% else %}
+        <h3>Check which schemes YOU qualify for</h3>
+        <p>Enter your farmer details to see personalized eligibility — no login required</p>
+      {% endif %}
+    </div>
+    <button class="elig-btn" onclick="openEligModal()">✅ Check My Eligibility</button>
+  </div>
+
+  <!-- Results header -->
+  <div class="results-header">
+    <div class="results-count">Showing <strong id="schemeCount">{{ total }}</strong> schemes</div>
+    <div style="font-size:13px;color:#6b7c6b">Click any card to see full details & documents</div>
+  </div>
+
+  <!-- Schemes Grid -->
+  <div class="schemes-grid" id="schemesGrid">
+    {% for s in all_schemes %}
+    <div class="scheme-card"
+      data-state="{{ s.states | join(',') }}"
+      data-land="{{ s.land_sizes | join(',') }}"
+      data-crop="{{ s.crops | join(',') }}"
+      data-cat="{{ s.get('category','Other') }}">
+
+      <div class="scheme-card-top">
+        <div class="scheme-icon-box {% if 'Maharashtra' in s.states or 'all' not in s.states %}green{% elif 'Insurance' in s.get('category','') or 'Credit' in s.get('category','') %}blue{% endif %}">
+          {{ s.icon }}
+        </div>
+        <div class="scheme-title-area">
+          <div class="scheme-name" data-en="{{ s.name }}" data-mr="{{ s.get('name_mr', s.name) }}">{{ s.name }}</div>
+          <div class="scheme-ministry" data-en="{{ s.ministry }}" data-mr="{{ s.get('ministry_mr', s.ministry) }}">{{ s.ministry }}</div>
+          <div style="margin-top:5px;display:flex;gap:6px;flex-wrap:wrap">
+            <span style="background:#fff3e0;color:#e65100;border:1px solid #ffe082;border-radius:10px;padding:2px 8px;font-size:10px;font-weight:700">
+              {{ s.get('category','General') }}
+            </span>
+            {% if 'all' in s.states %}
+            <span style="background:#e3f2fd;color:#1565c0;border:1px solid #bbdefb;border-radius:10px;padding:2px 8px;font-size:10px;font-weight:700">Central</span>
+            {% else %}
+            <span style="background:#f3e5f5;color:#6a1b9a;border:1px solid #e1bee7;border-radius:10px;padding:2px 8px;font-size:10px;font-weight:700">State</span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="scheme-card-body">
+        <p class="scheme-desc" data-en="{{ s.description }}" data-mr="{{ s.get('description_mr', s.description) }}">{{ s.description }}</p>
+
+        <div class="scheme-benefit-box" data-en="{{ s.benefit }}" data-mr="{{ s.get('benefit_mr', s.benefit) }}">
+          💰 {{ s.benefit }}
+        </div>
+
+        <div class="scheme-tags">
+          {% for tag in s.tags %}
+          <span class="stag">{{ tag }}</span>
+          {% endfor %}
+        </div>
+
+        <!-- Expandable details -->
+        <div class="scheme-details" id="details-{{ loop.index }}">
+          <div class="detail-row">
+            <span class="detail-label">✅ Eligible:</span>
+            <span class="detail-val">{{ s.get('eligibility', 'All farmers') }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">📄 Documents:</span>
+            <span class="detail-val">{{ s.get('documents', 'Aadhaar, Land records, Bank passbook') }}</span>
+          </div>
+          {% if 'all' not in s.states %}
+          <div class="detail-row">
+            <span class="detail-label">📍 States:</span>
+            <span class="detail-val">{{ s.states | join(', ') }}</span>
+          </div>
+          {% endif %}
+          {% if 'all' not in s.land_sizes %}
+          <div class="detail-row">
+            <span class="detail-label">🌾 Farm size:</span>
+            <span class="detail-val">{{ s.land_sizes | join(', ') }} farmers only</span>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="scheme-card-footer">
+        {% if s.apply_url %}
+        <a class="btn-apply" href="{{ s.apply_url }}" target="_blank">Apply Online →</a>
+        {% else %}
+        <button class="btn-apply" onclick="showApplyInfo('{{ s.name }}', '{{ s.get('helpline','') }}')">How to Apply</button>
+        {% endif %}
+        <button class="btn-details" onclick="toggleDetails('details-{{ loop.index }}', this)">Details ▼</button>
+        {% if s.get('helpline') %}
+        <button class="btn-helpline" onclick="alert('Helpline: {{ s.get('helpline', '') }}')">📞 {{ s.get('helpline','') }}</button>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- No results message -->
+  <div class="no-results" id="noResults" style="display:none">
+    <div class="icon">🔍</div>
+    <h3>No schemes found for this filter</h3>
+    <p>Try clearing the filters to see all schemes</p>
+    <button class="filter-btn" onclick="clearFilters()" style="margin-top:12px;width:auto;padding:10px 24px">Clear Filters</button>
+  </div>
+
+</div>
+
+<!-- ── Eligibility Check Modal ── -->
+<div class="modal-overlay" id="eligModal" onclick="closeModalOnOverlay(event)">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeEligModal()">✕</button>
+
+    <div id="eligFormSection">
+      <div class="modal-title">🎯 Check Your Eligibility</div>
+      <div class="modal-sub">Fill in your details — we'll show exactly which schemes you qualify for</div>
+
+      <div class="form-row">
+        <label class="form-label" data-i18n="elig_name_label">Your Name</label>
+        <input class="form-input" id="eligName" type="text" placeholder="Ramesh Patil"
+          value="{{ user.name if user else '' }}">
+      </div>
+      <div class="form-row">
+        <label class="form-label" data-i18n="state_label">State</label>
+        <select class="form-select" id="eligState">
+          <option value="Maharashtra" data-i18n="state_mh" {% if user and user.state == 'Maharashtra' %}selected{% endif %}>Maharashtra</option>
+          <option value="Punjab" data-i18n="state_pb">Punjab</option>
+          <option value="Gujarat" data-i18n="state_gj">Gujarat</option>
+          <option value="Uttar Pradesh" data-i18n="state_up">Uttar Pradesh</option>
+          <option value="Madhya Pradesh" data-i18n="state_mp">Madhya Pradesh</option>
+          <option value="Rajasthan" data-i18n="state_rj">Rajasthan</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label class="form-label" data-i18n="land_label">Land Size</label>
+        <select class="form-select" id="eligLand">
+          <option value="small"  data-i18n="land_small" {% if user and user.land_size == 'small'  %}selected{% endif %}>Small — Less than 2 acres</option>
+          <option value="medium" data-i18n="land_medium" {% if user and user.land_size == 'medium' %}selected{% endif %}>Medium — 2 to 5 acres</option>
+          <option value="large"  data-i18n="land_large" {% if user and user.land_size == 'large'  %}selected{% endif %}>Large — More than 5 acres</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label class="form-label" data-i18n="crop_label2">Primary Crop</label>
+        <select class="form-select" id="eligCrop">
+          <option data-i18n="crop_onion" {% if user and user.primary_crop == 'Onion' %}selected{% endif %}>Onion</option>
+          <option data-i18n="crop_tomato" {% if user and user.primary_crop == 'Tomato' %}selected{% endif %}>Tomato</option>
+          <option data-i18n="crop_wheat" {% if user and user.primary_crop == 'Wheat' %}selected{% endif %}>Wheat</option>
+          <option data-i18n="crop_rice" {% if user and user.primary_crop == 'Rice' %}selected{% endif %}>Rice</option>
+          <option data-i18n="crop_cotton" {% if user and user.primary_crop == 'Cotton' %}selected{% endif %}>Cotton</option>
+          <option data-i18n="crop_sugarcane" {% if user and user.primary_crop == 'Sugarcane' %}selected{% endif %}>Sugarcane</option>
+          <option data-i18n="crop_soybean" {% if user and user.primary_crop == 'Soybean' %}selected{% endif %}>Soybean</option>
+          <option data-i18n="crop_maize" {% if user and user.primary_crop == 'Maize' %}selected{% endif %}>Maize</option>
+          <option data-i18n="crop_grapes" {% if user and user.primary_crop == 'Grapes' %}selected{% endif %}>Grapes</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label class="form-label" data-i18n="age_label">Age</label>
+        <select class="form-select" id="eligAge">
+          <option value="young" data-i18n="age_young">18–40 years</option>
+          <option value="middle" data-i18n="age_middle">41–59 years</option>
+          <option value="senior" data-i18n="age_senior">60+ years</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label class="form-label" data-i18n="category_label">Category (optional)</label>
+        <select class="form-select" id="eligCategory">
+          <option value="" data-i18n="cat_general">General</option>
+          <option value="sc" data-i18n="cat_sc">SC (Scheduled Caste)</option>
+          <option value="st" data-i18n="cat_st">ST (Scheduled Tribe)</option>
+          <option value="obc" data-i18n="cat_obc">OBC</option>
+        </select>
+      </div>
+      <button class="modal-btn" onclick="checkEligibility()" data-i18n="find_btn_modal">✅ Find My Schemes</button>
+    </div>
+
+    <div id="eligResultSection" style="display:none">
+      <div class="elig-result-banner">
+        <div class="big">🎉</div>
+        <h3 id="eligResultTitle">You qualify for 8 schemes!</h3>
+        <p id="eligResultSub">Based on your profile as a Maharashtra farmer</p>
+      </div>
+      <div id="eligSchemeList"></div>
+      <button class="filter-btn" onclick="resetElig()" style="width:100%;margin-top:12px">← Check Again</button>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ── Scheme language swap ──────────────────────────────────
+function applySchemeLanguage() {
+  var lang = (typeof currentLang !== 'undefined' ? currentLang : localStorage.getItem('farmai_lang')) || 'en';
+  document.querySelectorAll('[data-en][data-mr]').forEach(function(el) {
+    var val = lang === 'mr' ? el.getAttribute('data-mr') : el.getAttribute('data-en');
+    if (el.classList.contains('scheme-benefit-box')) {
+      el.textContent = '💰 ' + val;
+    } else {
+      el.textContent = val;
+    }
+  });
+}
+
+// Run on load and hook into lang toggle
+document.addEventListener('DOMContentLoaded', function() {
+  applySchemeLanguage();
+  // Patch toggleLang to also update schemes
+  var _origToggle = window.toggleLang;
+  window.toggleLang = function() {
+    _origToggle();
+    applySchemeLanguage();
+  };
+});
+
+// ── Filter logic ──────────────────────────────────────────
+function applyFilters() {
+  var state = document.getElementById('filterState').value;
+  var land  = document.getElementById('filterLand').value;
+  var crop  = document.getElementById('filterCrop').value;
+  var cat   = document.getElementById('filterCat').value;
+
+  var cards   = document.querySelectorAll('.scheme-card');
+  var visible = 0;
+
+  cards.forEach(function(card) {
+    var cardStates = card.getAttribute('data-state') || '';
+    var cardLands  = card.getAttribute('data-land')  || '';
+    var cardCrops  = card.getAttribute('data-crop')  || '';
+    var cardCat    = card.getAttribute('data-cat')   || '';
+
+    var stateOk = !state || cardStates.includes('all') || cardStates.includes(state);
+    var landOk  = !land  || cardLands.includes('all')  || cardLands.includes(land);
+    var cropOk  = !crop  || cardCrops.includes('all')  || cardCrops.includes(crop);
+    var catOk   = !cat   || cardCat === cat;
+
+    if (stateOk && landOk && cropOk && catOk) {
+      card.style.display = 'flex';
+      visible++;
+    } else {
+      card.style.display = 'none';
+    }
+  });
+
+  document.getElementById('schemeCount').textContent = visible;
+  document.getElementById('noResults').style.display = visible === 0 ? 'block' : 'none';
+}
+
+function clearFilters() {
+  ['filterState','filterLand','filterCrop','filterCat'].forEach(function(id) {
+    document.getElementById(id).value = '';
+  });
+  document.querySelectorAll('.scheme-card').forEach(function(c) { c.style.display = 'flex'; });
+  document.getElementById('schemeCount').textContent = document.querySelectorAll('.scheme-card').length;
+  document.getElementById('noResults').style.display = 'none';
+}
+
+// ── Toggle card details ───────────────────────────────────
+function toggleDetails(id, btn) {
+  var el = document.getElementById(id);
+  el.classList.toggle('open');
+  btn.textContent = el.classList.contains('open') ? 'Details ▲' : 'Details ▼';
+}
+
+// ── Apply info popup ──────────────────────────────────────
+function showApplyInfo(name, helpline) {
+  var msg = 'To apply for ' + name + ':\n\n';
+  msg += '1. Visit your nearest CSC (Common Service Centre)\n';
+  msg += '2. Visit your nearest Krishi Seva Kendra\n';
+  msg += '3. Visit your district Agriculture Office\n';
+  if (helpline) msg += '\nHelpline: ' + helpline;
+  alert(msg);
+}
+
+// ── Eligibility Modal ─────────────────────────────────────
+function openEligModal() {
+  document.getElementById('eligModal').classList.add('open');
+  document.getElementById('eligFormSection').style.display   = 'block';
+  document.getElementById('eligResultSection').style.display = 'none';
+}
+function closeEligModal() {
+  document.getElementById('eligModal').classList.remove('open');
+}
+function closeModalOnOverlay(e) {
+  if (e.target === document.getElementById('eligModal')) closeEligModal();
+}
+function resetElig() {
+  document.getElementById('eligFormSection').style.display   = 'block';
+  document.getElementById('eligResultSection').style.display = 'none';
+}
+
+function checkEligibility() {
+  var name     = document.getElementById('eligName').value || 'Farmer';
+  var state    = document.getElementById('eligState').value;
+  var land     = document.getElementById('eligLand').value;
+  var crop     = document.getElementById('eligCrop').value;
+  var age      = document.getElementById('eligAge').value;
+  var category = document.getElementById('eligCategory').value;
+
+  // Match schemes based on inputs
+  var cards   = document.querySelectorAll('.scheme-card');
+  var matched = [];
+
+  cards.forEach(function(card) {
+    var cardStates = card.getAttribute('data-state') || '';
+    var cardLands  = card.getAttribute('data-land')  || '';
+    var cardCrops  = card.getAttribute('data-crop')  || '';
+
+    var stateOk = cardStates.includes('all') || cardStates.includes(state);
+    var landOk  = cardLands.includes('all')  || cardLands.includes(land);
+    var cropOk  = cardCrops.includes('all')  || cardCrops.includes(crop);
+
+    if (stateOk && landOk && cropOk) {
+      var nameEl = card.querySelector('.scheme-name');
+      var benEl  = card.querySelector('.scheme-benefit-box');
+      if (nameEl) matched.push({
+        name:    nameEl.textContent.trim(),
+        benefit: benEl ? benEl.textContent.trim() : ''
+      });
+    }
+  });
+
+  // Show result
+  document.getElementById('eligFormSection').style.display   = 'none';
+  document.getElementById('eligResultSection').style.display = 'block';
+  document.getElementById('eligResultTitle').textContent = name + ', you qualify for ' + matched.length + ' schemes!';
+  document.getElementById('eligResultSub').textContent   = state + ' · ' + land + ' farm · ' + crop + ' farmer';
+
+  var listHtml = matched.map(function(s, i) {
+    return '<div style="display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid #f0f4f0">' +
+      '<div style="width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#2d7a2d,#1a5c1a);color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;">' + (i+1) + '</div>' +
+      '<div><div style="font-weight:700;font-size:14px;color:#1a2e1a">' + s.name + '</div>' +
+      '<div style="font-size:12px;color:#e65100;margin-top:2px">' + s.benefit + '</div></div>' +
+    '</div>';
+  }).join('');
+
+  document.getElementById('eligSchemeList').innerHTML = listHtml;
+
+  // Highlight matched cards on main page
+  cards.forEach(function(card) {
+    var nameEl = card.querySelector('.scheme-name');
+    if (!nameEl) return;
+    var isMatched = matched.some(function(m) { return m.name === nameEl.textContent.trim(); });
+    card.classList.toggle('matched', isMatched);
+    var badge = card.querySelector('.matched-badge');
+    if (isMatched && !badge) {
+      nameEl.insertAdjacentHTML('afterend', '<div class="matched-badge">✅ You are eligible</div>');
+    }
+  });
+}
+</script>
+{% endblock %}

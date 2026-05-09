@@ -1,0 +1,559 @@
+{% extends 'base.html' %}
+{% block title %}Crop Advisor{% endblock %}
+
+{% block extra_css %}
+<style>
+/* Location input with village support */
+.location-card { background:#fff; border-radius:16px; border:1px solid #e0e8d8; padding:20px; margin-bottom:16px; }
+.location-tabs { display:flex; gap:0; margin-bottom:16px; border:1.5px solid #e0e8d8; border-radius:10px; overflow:hidden; }
+.loc-tab {
+  flex:1; padding:10px; text-align:center; font-size:13px; font-weight:600;
+  cursor:pointer; background:#fff; color:#6b7c6b; border:none; transition:all .2s;
+  font-family:'DM Sans',sans-serif;
+}
+.loc-tab.active { background:#2d7a2d; color:#fff; }
+
+/* City grid */
+.city-grid { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+.city-btn {
+  padding:7px 14px; border:1.5px solid #e0e8d8;
+  border-radius:20px; background:#fff; font-size:13px;
+  font-family:'DM Sans',sans-serif; color:#4a5a4a; cursor:pointer; transition:all .2s;
+}
+.city-btn:hover  { border-color:#2d7a2d; color:#2d7a2d; }
+.city-btn.active { background:#2d7a2d; border-color:#2d7a2d; color:#fff; font-weight:600; }
+
+/* Village input */
+.village-input-row { display:flex; gap:8px; }
+.village-input {
+  flex:1; padding:10px 14px; border:1.5px solid #d0dcd0; border-radius:10px;
+  font-size:14px; font-family:'DM Sans',sans-serif; color:#1a2e1a; outline:none;
+  transition:border-color .2s;
+}
+.village-input:focus { border-color:#2d7a2d; }
+.village-search-btn {
+  padding:10px 18px; background:#2d7a2d; color:#fff; border:none;
+  border-radius:10px; font-size:13px; font-weight:600; cursor:pointer;
+  font-family:'DM Sans',sans-serif; white-space:nowrap;
+}
+
+/* Weather display */
+.weather-display {
+  background:linear-gradient(135deg,#1a4a8a,#2d6fd4);
+  border-radius:14px; padding:18px; color:#fff; margin-bottom:16px;
+}
+.weather-main { display:flex; align-items:center; gap:14px; margin-bottom:14px; }
+.weather-big-icon { font-size:48px; }
+.weather-temp { font-family:'Sora',sans-serif; font-size:34px; font-weight:800; }
+.weather-city { font-size:14px; opacity:.85; }
+.weather-desc { font-size:12px; opacity:.7; margin-top:2px; }
+.weather-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+.w-item { background:rgba(255,255,255,.15); border-radius:8px; padding:8px; text-align:center; }
+.w-label { font-size:10px; opacity:.8; }
+.w-val   { font-size:14px; font-weight:700; margin-top:2px; }
+
+/* Crop count selector */
+.crop-count-row {
+  display:flex; align-items:center; gap:10px; margin-bottom:14px;
+  background:#f8fdf8; border-radius:10px; padding:10px 14px;
+}
+.crop-count-label { font-size:13px; color:#4a5a4a; font-weight:500; flex:1; }
+.crop-count-select {
+  padding:6px 12px; border:1.5px solid #c8e0c8; border-radius:8px;
+  font-size:13px; font-family:'DM Sans',sans-serif; color:#1a2e1a;
+  background:#fff; outline:none; cursor:pointer;
+}
+
+/* Crops grid — supports many crops */
+.crop-result-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fill, minmax(150px,1fr));
+  gap:12px;
+}
+.crop-result-card {
+  background:#f8fdf8; border:1px solid #e0e8d8; border-radius:12px;
+  padding:14px; text-align:center; transition:all .2s;
+}
+.crop-result-card:hover { border-color:#2d7a2d; transform:translateY(-2px); box-shadow:0 4px 12px rgba(45,122,45,.12); }
+.crop-result-card.top-pick { border-color:#2d7a2d; border-width:2px; background:#f0faf0; }
+.top-pick-badge {
+  background:#2d7a2d; color:#fff; font-size:10px; font-weight:700;
+  padding:2px 8px; border-radius:8px; margin-bottom:6px; display:inline-block;
+}
+.crop-result-emoji { font-size:32px; margin-bottom:6px; }
+.crop-result-name  { font-size:14px; font-weight:700; color:#1a2e1a; }
+.crop-result-match {
+  display:inline-block; background:#e8f5e8; color:#2d7a2d;
+  font-size:11px; font-weight:700; padding:2px 8px; border-radius:8px; margin:4px 0;
+}
+.crop-result-reason { font-size:11px; color:#6b7c6b; line-height:1.4; margin-top:4px; }
+.crop-result-profit {
+  font-size:11px; font-weight:600; color:#e65100;
+  background:#fff8f5; border-radius:6px; padding:3px 8px; margin-top:6px; display:inline-block;
+}
+
+/* AI analysis card */
+.ai-card { background:#fff; border-radius:16px; border:1px solid #e0e8d8; padding:20px; margin-bottom:16px; }
+.ai-card-title { font-family:'Sora',sans-serif; font-size:16px; font-weight:700; color:#1a4a1a; margin-bottom:14px; }
+.ai-summary { font-size:14px; color:#4a5a4a; line-height:1.7; padding:12px 14px; background:#f8fdf8; border-radius:10px; border-left:3px solid #2d7a2d; margin-bottom:14px; }
+.risk-box { background:#fff8e1; border:1px solid #ffe082; border-radius:10px; padding:12px 14px; font-size:13px; color:#5d4037; margin-top:12px; }
+.tip-box  { background:#e8f5e8; border:1px solid #c8e0c8; border-radius:10px; padding:12px 14px; font-size:13px; color:#1a4a1a; margin-top:10px; }
+
+/* Speak button */
+.speak-advisor-btn {
+  display:inline-flex; align-items:center; gap:6px;
+  background:#e8f5e8; border:1.5px solid #c8e0c8;
+  color:#2d7a2d; border-radius:10px; padding:8px 16px;
+  font-size:13px; font-weight:600; cursor:pointer; margin-top:10px;
+  font-family:'DM Sans',sans-serif; transition:all .2s;
+}
+.speak-advisor-btn:hover { background:#2d7a2d; color:#fff; }
+.speak-advisor-btn.speaking { background:#ffebee; color:#c62828; border-color:#ffcdd2; }
+
+/* Loading spinner */
+.loading-spinner {
+  display:none; text-align:center; padding:40px;
+  font-size:14px; color:#6b7c6b;
+}
+.loading-spinner.show { display:block; }
+.spinner-icon { font-size:40px; animation:spin 1.5s linear infinite; display:block; margin-bottom:10px; }
+@keyframes spin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+
+@media(max-width:700px) {
+  .weather-grid { grid-template-columns:repeat(2,1fr); }
+  .crop-result-grid { grid-template-columns:repeat(2,1fr); }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-hero page-hero-blue">
+  <div class="container">
+    <h1 data-i18n="weather_page_title">🌦️ Weather Crop Advisor</h1>
+    <p data-i18n="weather_page_sub">Get AI crop recommendations for your exact location — city or village</p>
+  </div>
+</div>
+
+<div class="container two-col-layout">
+  <div class="col-main">
+
+    <!-- Location Card -->
+    <div class="location-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+        <h2 class="card-title" data-i18n="select_location">Select Your Location</h2>
+        <button id="gpsBtn" onclick="detectLocation()" style="
+          display:inline-flex;align-items:center;gap:6px;
+          background:linear-gradient(135deg,#1a5c1a,#2d7a2d);
+          color:#fff;border:none;border-radius:10px;
+          padding:7px 14px;font-size:12px;font-weight:600;
+          font-family:'DM Sans',sans-serif;cursor:pointer;
+          transition:all .2s;white-space:nowrap;
+        ">
+          📍 <span id="gpsBtnText">Use My Location</span>
+        </button>
+      </div>
+
+      <!-- Tabs: City vs Village -->
+      <div class="location-tabs">
+        <button class="loc-tab active" id="tabCity"    onclick="switchLocTab('city')">🏙️ City / शहर</button>
+        <button class="loc-tab"        id="tabVillage" onclick="switchLocTab('village')">🏘️ Village / गाव</button>
+      </div>
+
+      <!-- City selector -->
+      <div id="cityPanel">
+        <div class="city-grid">
+          {% set cities = [('nashik','Nashik / नाशिक'),('pune','Pune / पुणे'),('aurangabad','Aurangabad'),('nagpur','Nagpur / नागपूर'),('kolhapur','Kolhapur'),('solapur','Solapur'),('amravati','Amravati'),('jalgaon','Jalgaon'),('ahmednagar','Ahmednagar'),('satara','Satara')] %}
+          {% for val, label in cities %}
+          <button class="city-btn {% if val=='nashik' %}active{% endif %}" onclick="selectCity('{{val}}',this)">{{label}}</button>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Village input -->
+      <div id="villagePanel" style="display:none">
+        <p style="font-size:13px;color:#6b7c6b;margin-bottom:10px">तुमच्या गावाचे नाव लिहा / Write your village name:</p>
+        <div class="village-input-row">
+          <input class="village-input" id="villageInput" type="text"
+            placeholder="e.g. Yeola, Sinnar, Igatpuri, Dindori...">
+          <button class="village-search-btn" onclick="searchVillage()">🔍 Search</button>
+        </div>
+        <p style="font-size:12px;color:#a0b0a0;margin-top:8px">Maharashtra mein koi bhi gaon / Any village in Maharashtra</p>
+      </div>
+
+      <!-- Weather display -->
+      <div id="gpsBanner" style="
+        display:none;background:#e8f5e8;border:1px solid #c8e0c8;
+        border-radius:10px;padding:9px 14px;margin-bottom:10px;
+        font-size:13px;color:#2d7a2d;font-weight:600;
+        display:none;align-items:center;gap:8px;
+      ">
+        <span>📍</span>
+        <span id="gpsBannerText">Location detected...</span>
+        <span id="gpsLoader" style="display:none;font-size:16px;animation:spin 1s linear infinite">⏳</span>
+      </div>
+
+      <div class="weather-display" id="weatherDisplay" style="margin-top:14px">
+        <div class="weather-main">
+          <span class="weather-big-icon" id="wIcon">⛅</span>
+          <div>
+            <div class="weather-temp" id="wTemp">28°C</div>
+            <div class="weather-city" id="wCity">Nashik, Maharashtra</div>
+            <div class="weather-desc" id="wDesc">Partly Cloudy · April 2026</div>
+          </div>
+        </div>
+        <div class="weather-grid">
+          <div class="w-item"><div>💧</div><div class="w-label" data-i18n="humidity">Humidity</div><div class="w-val" id="wHum">68%</div></div>
+          <div class="w-item"><div>🌧️</div><div class="w-label" data-i18n="rainfall">Rainfall</div><div class="w-val" id="wRain">12mm</div></div>
+          <div class="w-item"><div>💨</div><div class="w-label" data-i18n="wind">Wind</div><div class="w-val" id="wWind">14km/h</div></div>
+          <div class="w-item"><div>🌡️</div><div class="w-label">Soil Temp</div><div class="w-val" id="wSoil">24°C</div></div>
+        </div>
+      </div>
+
+      <!-- Crop count selector -->
+      <div class="crop-count-row">
+        <span class="crop-count-label">🌱 How many crop suggestions do you want?</span>
+        <select class="crop-count-select" id="cropCount">
+          <option value="4">4 crops</option>
+          <option value="6">6 crops</option>
+          <option value="8">8 crops</option>
+          <option value="10">10 crops</option>
+          <option value="15">15 crops</option>
+        </select>
+      </div>
+
+      <button class="btn-primary" id="recommendBtn" onclick="getRecommendations()">
+        <span id="recommendBtnText">🤖 Get AI Crop Recommendations</span>
+      </button>
+    </div>
+
+    <!-- Loading -->
+    <div class="loading-spinner" id="loadingSpinner">
+      <span class="spinner-icon">🌾</span>
+      AI is analyzing weather and finding best crops...<br>
+      <small style="color:#a0b0a0">हवामानावर आधारित पीक निवड होत आहे...</small>
+    </div>
+
+    <!-- AI Result Card -->
+    <div class="ai-card" id="aiResultCard" style="display:none">
+      <div class="ai-card-title">🤖 AI Crop Analysis</div>
+
+      <div class="ai-summary" id="aiSummary"></div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;margin:16px 0 10px">
+        <h3 style="font-size:15px;font-weight:700;color:#1a4a1a" data-i18n="recommended_crops">🌱 Recommended Crops</h3>
+        <span id="cropCountLabel" style="font-size:12px;color:#6b7c6b;"></span>
+      </div>
+
+      <div class="crop-result-grid" id="cropGrid"></div>
+
+      <div class="risk-box" id="riskBox">
+        <strong data-i18n="risk_alert">⚠️ Risk Alert:</strong> <span id="riskText"></span>
+      </div>
+      <div class="tip-box" id="tipBox">
+        <strong data-i18n="weeks_tip">💡 This Week's Tip:</strong> <span id="tipText"></span>
+      </div>
+
+      <!-- Speak result button -->
+      <button class="speak-advisor-btn" id="speakAdvisorBtn" onclick="speakAdvisorResult()">
+        🔊 ऐका / Listen to full advice
+      </button>
+    </div>
+
+  </div>
+
+  <div class="col-side">
+    <div class="card tip-card">
+      <h3 class="card-title" data-i18n="rabi_crops">🗓️ Rabi Season Crops</h3>
+      <p style="font-size:13px;color:#6b7c6b;margin-bottom:10px" data-i18n="rabi_sub">Best crops for Nashik region:</p>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">
+        {% for crop in ['🧅 Onion','🍅 Tomato','🥜 Groundnut','🌽 Maize','🧄 Garlic','🥕 Carrot','🫛 Peas','🥦 Cauliflower','🌿 Coriander','🧅 Shallot'] %}
+        <div style="background:#f0f7f0;color:#2d7a2d;border:1px solid #c8e0c8;border-radius:12px;padding:4px 10px;font-size:12px">{{crop}}</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card tip-card">
+      <h3 class="card-title" data-i18n="why_location">📍 Why Location Matters</h3>
+      <ul class="tip-list">
+        <li data-i18n="wl1">Temperature affects germination</li>
+        <li data-i18n="wl2">Humidity impacts disease risk</li>
+        <li data-i18n="wl3">Rainfall decides irrigation need</li>
+        <li data-i18n="wl4">Wind affects pollination</li>
+        <li>Soil type varies by village</li>
+        <li>Local market demand matters</li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+var currentLocation = 'nashik';
+var currentLocType  = 'city';
+var isSpeakingAdvisor = false;
+
+// ── Location tab switch ────────────────────────────────
+function switchLocTab(tab) {
+  currentLocType = tab;
+  document.getElementById('tabCity').classList.toggle('active',    tab==='city');
+  document.getElementById('tabVillage').classList.toggle('active', tab==='village');
+  document.getElementById('cityPanel').style.display    = tab==='city'    ? 'block' : 'none';
+  document.getElementById('villagePanel').style.display = tab==='village' ? 'block' : 'none';
+}
+
+// ── City select ────────────────────────────────────────
+function selectCity(city, btn) {
+  document.querySelectorAll('.city-btn').forEach(function(b) { b.classList.remove('active'); });
+  btn.classList.add('active');
+  currentLocation = city;
+  loadWeather(city);
+  document.getElementById('aiResultCard').style.display = 'none';
+}
+
+// ── Village search ─────────────────────────────────────
+function searchVillage() {
+  var village = document.getElementById('villageInput').value.trim();
+  if (!village) { alert('Please enter your village name / गावाचे नाव लिहा'); return; }
+  currentLocation = village;
+  // Update weather display with village name (use nearest city fallback)
+  document.getElementById('wCity').textContent = village + ', Maharashtra';
+  document.getElementById('wDesc').textContent = 'Approximate weather · April 2026';
+  document.getElementById('aiResultCard').style.display = 'none';
+  // Show a note
+  document.getElementById('wIcon').textContent = '🌤️';
+}
+
+// ── Load weather ───────────────────────────────────────
+async function loadWeather(city) {
+  try {
+    var res  = await fetch('/weather/data?city=' + city);
+    var data = await res.json();
+    if (data.success) {
+      var w = data.weather;
+      document.getElementById('wIcon').textContent = w.icon;
+      document.getElementById('wTemp').textContent = w.temp + '°C';
+      document.getElementById('wCity').textContent = data.city + ', Maharashtra';
+      document.getElementById('wDesc').textContent = w.desc + ' · April 2026';
+      document.getElementById('wHum').textContent  = w.humidity + '%';
+      document.getElementById('wRain').textContent = w.rainfall + 'mm';
+      document.getElementById('wWind').textContent = w.wind + 'km/h';
+      document.getElementById('wSoil').textContent = (w.temp - 4) + '°C';
+    }
+  } catch(e) {}
+}
+
+// ── Get AI recommendations ─────────────────────────────
+async function getRecommendations() {
+  var location   = currentLocType === 'village'
+                   ? (document.getElementById('villageInput').value.trim() || 'Nashik')
+                   : currentLocation;
+  var cropCount  = parseInt(document.getElementById('cropCount').value);
+  var btn        = document.getElementById('recommendBtnText');
+
+  btn.textContent = '⏳ Analyzing...';
+  document.getElementById('recommendBtn').disabled = true;
+  document.getElementById('loadingSpinner').classList.add('show');
+  document.getElementById('aiResultCard').style.display = 'none';
+
+  try {
+    var res  = await fetch('/weather/recommend', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ location: location, loc_type: currentLocType, crop_count: cropCount })
+    });
+    var data = await res.json();
+
+    if (data.success) {
+      showAdvisorResult(data, cropCount);
+    } else {
+      alert('Error: ' + data.message);
+    }
+  } catch(e) {
+    alert('Network error. Please try again.');
+  }
+
+  document.getElementById('loadingSpinner').classList.remove('show');
+  document.getElementById('recommendBtn').disabled = false;
+  btn.textContent = '🤖 Get AI Crop Recommendations';
+}
+
+function showAdvisorResult(data, cropCount) {
+  document.getElementById('aiResultCard').style.display = 'block';
+  document.getElementById('aiSummary').textContent = data.summary || '';
+  document.getElementById('riskText').textContent  = data.risk    || '';
+  document.getElementById('tipText').textContent   = data.tip     || '';
+  document.getElementById('cropCountLabel').textContent = (data.top_crops||[]).length + ' crops found';
+
+  var grid = document.getElementById('cropGrid');
+  grid.innerHTML = (data.top_crops || []).map(function(c, i) {
+    var isTop = i < 3;
+    return '<div class="crop-result-card ' + (isTop?'top-pick':'') + '">' +
+      (isTop ? '<div class="top-pick-badge">⭐ Top Pick</div>' : '') +
+      '<div class="crop-result-emoji">' + (c.emoji||'🌱') + '</div>' +
+      '<div class="crop-result-name">'  + c.name  + '</div>' +
+      '<div class="crop-result-match">' + c.match + '% match</div>' +
+      '<div class="crop-result-reason">'+ c.reason + '</div>' +
+      (c.profit ? '<div class="crop-result-profit">💰 ' + c.profit + '</div>' : '') +
+    '</div>';
+  }).join('');
+
+  document.getElementById('aiResultCard').scrollIntoView({ behavior:'smooth', block:'nearest' });
+}
+
+// ── Speak advisor result ───────────────────────────────
+function speakAdvisorResult() {
+  window.speechSynthesis.cancel();
+  var btn = document.getElementById('speakAdvisorBtn');
+
+  if (isSpeakingAdvisor) {
+    isSpeakingAdvisor = false;
+    btn.classList.remove('speaking');
+    btn.innerHTML = '🔊 ऐका / Listen to full advice';
+    return;
+  }
+
+  var summary = document.getElementById('aiSummary').textContent;
+  var risk    = document.getElementById('riskText').textContent;
+  var tip     = document.getElementById('tipText').textContent;
+
+  var crops = [];
+  document.querySelectorAll('.crop-result-name').forEach(function(el, i) {
+    if (i < 5) crops.push(el.textContent);
+  });
+
+  var lang  = (typeof currentLang !== 'undefined' && currentLang === 'mr') ? 'mr-IN' : 'en-IN';
+  var text  = summary + '. ';
+  text     += 'Best crops: ' + crops.join(', ') + '. ';
+  text     += 'Risk: ' + risk + '. ';
+  text     += 'Tip: ' + tip;
+
+  var utt     = new SpeechSynthesisUtterance(text);
+  utt.lang    = lang;
+  utt.rate    = 0.88;
+  utt.volume  = 1;
+
+  var voices = window.speechSynthesis.getVoices();
+  var match  = voices.find(function(v){return v.lang===lang;}) || voices.find(function(v){return v.lang.startsWith(lang.split('-')[0]);});
+  if (match) utt.voice = match;
+
+  utt.onstart = function() {
+    isSpeakingAdvisor = true;
+    btn.classList.add('speaking');
+    btn.innerHTML = '⏹ थांबवा / Stop';
+  };
+  utt.onend = utt.onerror = function() {
+    isSpeakingAdvisor = false;
+    btn.classList.remove('speaking');
+    btn.innerHTML = '🔊 ऐका / Listen to full advice';
+  };
+
+  window.speechSynthesis.onvoiceschanged = null;
+  window.speechSynthesis.speak(utt);
+}
+
+// ── GPS / Geolocation detect ─────────────────────────
+function detectLocation() {
+  var btn    = document.getElementById('gpsBtnText');
+  var banner = document.getElementById('gpsBanner');
+  var loader = document.getElementById('gpsLoader');
+  var bannerTx = document.getElementById('gpsBannerText');
+
+  if (!navigator.geolocation) {
+    alert('GPS not supported on this browser. Please select city manually.');
+    return;
+  }
+
+  btn.textContent = 'Detecting...';
+  document.getElementById('gpsBtn').disabled = true;
+  banner.style.display = 'flex';
+  loader.style.display = 'inline-block';
+  bannerTx.textContent = 'तुमचे स्थान शोधत आहे...';
+
+  navigator.geolocation.getCurrentPosition(
+    async function(pos) {
+      var lat = pos.coords.latitude;
+      var lon = pos.coords.longitude;
+
+      // Reverse geocode using OpenStreetMap Nominatim (free, no key needed)
+      try {
+        var res  = await fetch('https://nominatim.openstreetmap.org/reverse?lat='+lat+'&lon='+lon+'&format=json&accept-language=en');
+        var geo  = await res.json();
+
+        var addr    = geo.address || {};
+        // Try to get most specific name: village > town > city > county
+        var place   = addr.village || addr.town || addr.city_district || addr.city || addr.county || addr.state_district || 'Your Location';
+        var district= addr.county || addr.state_district || '';
+        var isVillage = !!(addr.village || addr.hamlet || addr.suburb);
+
+        currentLocation = place;
+        currentLocType  = isVillage ? 'village' : 'city';
+
+        // If it's a village — switch to village tab and fill input
+        if (isVillage) {
+          switchLocTab('village');
+          document.getElementById('villageInput').value = place;
+        } else {
+          // Try to match to known city buttons, else use as custom
+          switchLocTab('city');
+          var matched = false;
+          document.querySelectorAll('.city-btn').forEach(function(b) {
+            b.classList.remove('active');
+            if (b.textContent.toLowerCase().includes(place.toLowerCase())) {
+              b.classList.add('active');
+              matched = true;
+            }
+          });
+          if (!matched) {
+            // Not in predefined list — still use it as city
+            document.querySelectorAll('.city-btn').forEach(function(b){ b.classList.remove('active'); });
+          }
+        }
+
+        // Update weather display with detected location
+        document.getElementById('wCity').textContent = place + ', Maharashtra';
+        document.getElementById('wDesc').textContent = 'Live location · April 2026';
+
+        // Load weather for this city (will fallback to nearest)
+        await loadWeather(place);
+
+        // Show success banner
+        loader.style.display = 'none';
+        bannerTx.textContent = '📍 ' + place + (district ? ', ' + district : '') + ' — ' + (isVillage ? 'गाव / Village' : 'शहर / City') + ' detected';
+        btn.textContent = '✅ ' + place;
+
+      } catch(e) {
+        loader.style.display = 'none';
+        bannerTx.textContent = '⚠️ Could not detect city name. Please select manually.';
+        bannerTx.style.color = '#e65100';
+        btn.textContent = 'Use My Location';
+        document.getElementById('gpsBtn').disabled = false;
+      }
+    },
+    function(err) {
+      banner.style.display = 'none';
+      btn.textContent = 'Use My Location';
+      document.getElementById('gpsBtn').disabled = false;
+      if (err.code === 1) {
+        alert('Location permission denied.\nकृपया browser मध्ये location allow करा.');
+      } else {
+        alert('Could not get location. Please select city manually.');
+      }
+    },
+    { timeout: 10000, enableHighAccuracy: true }
+  );
+  document.getElementById('gpsBtn').disabled = false;
+}
+
+// Init — auto detect location on page load
+document.addEventListener('DOMContentLoaded', function() {
+  loadWeather('nashik'); // load default first so page is not blank
+  // Auto-trigger GPS after short delay
+  setTimeout(function() {
+    if (navigator.geolocation) {
+      detectLocation();
+    }
+  }, 800);
+});
+</script>
+{% endblock %}

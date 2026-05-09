@@ -1,0 +1,1046 @@
+{% extends 'base.html' %}
+{% block title %}FarmAI — AI Chat & Disease Detection{% endblock %}
+
+{% block extra_css %}
+<style>
+.chat-page {
+  height: calc(100vh - 64px);
+  display: flex; flex-direction: column;
+  background: #f5f7f0; overflow: hidden;
+}
+
+/* Header */
+.chat-header {
+  background: linear-gradient(135deg, #1a4a1a, #2d7a2d);
+  padding: 12px 20px; display: flex; align-items: center; gap: 12px;
+  flex-shrink: 0; box-shadow: 0 2px 8px rgba(0,0,0,.15);
+}
+.chat-avatar {
+  width: 42px; height: 42px; background: rgba(255,255,255,.2);
+  border-radius: 50%; display: flex; align-items: center;
+  justify-content: center; font-size: 20px; flex-shrink: 0;
+}
+.chat-header-info h2 { font-family:'Sora',sans-serif; font-size:15px; font-weight:700; color:#fff; }
+.chat-header-info p  { font-size:11px; color:rgba(255,255,255,.75); }
+.online-dot { width:7px; height:7px; background:#69f0ae; border-radius:50%; display:inline-block; margin-right:4px; animation:pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+/* Mode toggle tabs in header */
+.mode-tabs { display:flex; gap:4px; margin-left:auto; }
+.mode-tab {
+  padding:5px 12px; border-radius:12px; font-size:12px; font-weight:700;
+  border:1.5px solid rgba(255,255,255,.3); color:rgba(255,255,255,.8);
+  background:none; cursor:pointer; transition:all .2s;
+}
+.mode-tab.active { background:rgba(255,255,255,.25); color:#fff; border-color:rgba(255,255,255,.7); }
+
+/* Voice lang pills */
+.header-lang-pills { display:flex; gap:5px; }
+.h-lang-pill {
+  padding:4px 9px; border-radius:12px; font-size:11px; font-weight:700;
+  border:1.5px solid rgba(255,255,255,.3); color:rgba(255,255,255,.8);
+  background:none; cursor:pointer; transition:all .2s;
+}
+.h-lang-pill.active { background:rgba(255,255,255,.25); color:#fff; border-color:rgba(255,255,255,.6); }
+
+/* Chips */
+.chips-bar {
+  padding:8px 14px; display:flex; gap:8px; overflow-x:auto;
+  background:#fff; border-bottom:1px solid #e0e8d8; flex-shrink:0; scrollbar-width:none;
+}
+.chips-bar::-webkit-scrollbar { display:none; }
+.chip {
+  white-space:nowrap; padding:5px 12px;
+  background:#f0f7f0; border:1.5px solid #c8e0c8;
+  border-radius:20px; font-size:12px; font-weight:500;
+  color:#2d7a2d; cursor:pointer; transition:all .2s; flex-shrink:0;
+}
+.chip:hover { background:#2d7a2d; color:#fff; border-color:#2d7a2d; }
+
+/* Messages */
+.chat-messages {
+  flex:1; overflow-y:auto; padding:16px;
+  display:flex; flex-direction:column; gap:14px; scroll-behavior:smooth;
+}
+.msg-row { display:flex; align-items:flex-end; gap:8px; animation:msgIn .25s ease; }
+@keyframes msgIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+.msg-row.user { flex-direction:row-reverse; }
+.msg-avatar {
+  width:32px; height:32px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center; font-size:15px; flex-shrink:0;
+}
+.msg-avatar.bot-av  { background:linear-gradient(135deg,#1a4a1a,#2d7a2d); color:#fff; }
+.msg-avatar.user-av { background:linear-gradient(135deg,#1a4a8a,#2d6fd4); color:#fff; }
+
+.msg-bubble {
+  max-width:78%; padding:11px 14px; border-radius:16px;
+  font-size:14px; line-height:1.65; position:relative;
+}
+.msg-bubble.bot  { background:#fff; border:1px solid #e0e8d8; border-bottom-left-radius:4px; color:#1a2e1a; }
+.msg-bubble.user { background:linear-gradient(135deg,#2d7a2d,#1a5c1a); color:#fff; border-bottom-right-radius:4px; }
+
+.msg-speak-btn {
+  display:inline-flex; align-items:center; gap:4px;
+  background:none; border:1px solid #c8e0c8; border-radius:8px;
+  padding:3px 10px; font-size:11px; color:#2d7a2d; font-weight:600;
+  cursor:pointer; margin-top:8px; transition:all .2s;
+  font-family:'DM Sans',sans-serif;
+}
+.msg-speak-btn:hover { background:#2d7a2d; color:#fff; }
+.msg-speak-btn.speaking { background:#ffebee; color:#c62828; border-color:#ffcdd2; }
+
+.chat-img-preview { max-width:180px; border-radius:10px; margin-bottom:6px; display:block; border:2px solid rgba(255,255,255,.3); }
+.msg-time { font-size:10px; color:#a0b0a0; margin-top:4px; }
+
+.msg-bubble.bot h2,.msg-bubble.bot h3 { font-family:'Sora',sans-serif; margin:8px 0 4px; color:#1a4a1a; font-size:14px; }
+.msg-bubble.bot ul,.msg-bubble.bot ol { padding-left:16px; margin:4px 0; }
+.msg-bubble.bot li { margin-bottom:3px; }
+.msg-bubble.bot strong { color:#1a4a1a; }
+.msg-bubble.bot p { margin-bottom:4px; }
+.msg-bubble.bot p:last-child { margin-bottom:0; }
+.msg-bubble.bot code { background:#f0f7f0; padding:2px 5px; border-radius:4px; font-size:12px; }
+
+.typing-dots { display:flex; gap:4px; align-items:center; padding:8px 4px; }
+.typing-dots span { width:7px; height:7px; border-radius:50%; background:#a0b8a0; animation:typingB 1.2s infinite; }
+.typing-dots span:nth-child(2){animation-delay:.2s} .typing-dots span:nth-child(3){animation-delay:.4s}
+@keyframes typingB { 0%,80%,100%{transform:scale(.7);opacity:.5} 40%{transform:scale(1);opacity:1} }
+
+.img-preview-bar { display:none; padding:8px 14px; background:#fff; border-top:1px solid #e0e8d8; flex-shrink:0; }
+.img-preview-bar.show { display:flex; align-items:center; gap:10px; }
+.img-thumb { width:50px; height:50px; border-radius:8px; object-fit:cover; border:2px solid #c8e0c8; }
+.img-remove { width:26px; height:26px; border-radius:50%; background:#ffebee; border:none; color:#c62828; font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+
+.chat-input-bar {
+  background:#fff; border-top:1px solid #e0e8d8;
+  padding:10px 14px; display:flex; align-items:flex-end; gap:8px; flex-shrink:0;
+}
+.input-attach-btn {
+  width:38px; height:38px; border-radius:50%;
+  background:#f0f7f0; border:1.5px solid #c8e0c8;
+  color:#2d7a2d; font-size:18px; cursor:pointer;
+  display:flex; align-items:center; justify-content:center; flex-shrink:0; transition:all .2s;
+}
+.input-attach-btn:hover { background:#2d7a2d; color:#fff; }
+
+.voice-input-btn {
+  width:38px; height:38px; border-radius:50%;
+  background:#f0f7f0; border:1.5px solid #c8e0c8;
+  color:#2d7a2d; font-size:18px; cursor:pointer;
+  display:flex; align-items:center; justify-content:center; flex-shrink:0; transition:all .2s;
+}
+.voice-input-btn.listening {
+  background:linear-gradient(135deg,#c62828,#b71c1c);
+  border-color:#c62828; color:#fff; animation:micPulse 1s infinite;
+}
+@keyframes micPulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.15)} }
+
+.chat-textarea {
+  flex:1; border:1.5px solid #d0dcd0; border-radius:12px;
+  padding:9px 12px; font-size:14px; font-family:'DM Sans',sans-serif;
+  color:#1a2e1a; resize:none; outline:none; max-height:110px; min-height:40px;
+  line-height:1.5; transition:border-color .2s;
+}
+.chat-textarea:focus { border-color:#2d7a2d; }
+.chat-send-btn {
+  width:40px; height:40px; border-radius:50%;
+  background:linear-gradient(135deg,#2d7a2d,#1a5c1a);
+  border:none; color:#fff; font-size:17px; cursor:pointer;
+  display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  transition:transform .15s, box-shadow .15s;
+}
+.chat-send-btn:hover { transform:scale(1.08); box-shadow:0 4px 12px rgba(45,122,45,.4); }
+.chat-send-btn:disabled { background:#a0b8a0; cursor:not-allowed; transform:none; }
+
+.voice-banner {
+  display:none; background:linear-gradient(135deg,#c62828,#b71c1c);
+  color:#fff; text-align:center; padding:8px; font-size:13px; font-weight:600;
+  flex-shrink:0;
+}
+.voice-banner.show { display:block; }
+
+.welcome-screen {
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  text-align:center; flex:1; padding:24px; color:#4a5a4a;
+}
+.welcome-icon { font-size:64px; margin-bottom:14px; }
+.welcome-screen h2 { font-family:'Sora',sans-serif; font-size:20px; font-weight:800; color:#1a4a1a; margin-bottom:6px; }
+.welcome-screen p  { font-size:14px; color:#6b7c6b; max-width:320px; line-height:1.7; }
+
+.auto-speak-row {
+  display:flex; align-items:center; gap:8px; padding:6px 14px;
+  background:#f8fdf8; border-bottom:1px solid #e0e8d8; flex-shrink:0;
+}
+.toggle-switch {
+  width:36px; height:20px; background:#ccc; border-radius:10px;
+  position:relative; cursor:pointer; transition:background .2s;
+}
+.toggle-switch.on { background:#2d7a2d; }
+.toggle-knob {
+  width:16px; height:16px; background:#fff; border-radius:50%;
+  position:absolute; top:2px; left:2px; transition:left .2s;
+}
+.toggle-switch.on .toggle-knob { left:18px; }
+.auto-speak-label { font-size:12px; color:#4a5a4a; font-weight:500; }
+
+/* ══════════════════════════════════════════════
+   DISEASE SCAN PANEL (replaces disease.html)
+═══════════════════════════════════════════════ */
+.disease-panel {
+  flex:1; overflow-y:auto; display:none; flex-direction:column; gap:0;
+  background:#f5f7f0;
+}
+.disease-panel.active { display:flex; }
+
+.scan-top {
+  display:flex; gap:16px; padding:16px; flex-wrap:wrap;
+}
+.scan-upload-card {
+  background:#fff; border-radius:16px; border:1.5px solid #e0e8d8;
+  padding:18px; flex:1; min-width:260px;
+}
+.upload-zone {
+  border:2.5px dashed #a8c8a8; border-radius:14px; padding:28px 16px;
+  text-align:center; cursor:pointer; transition:all .2s; position:relative;
+  overflow:hidden; background:#f8fdf8;
+}
+.upload-zone:hover, .upload-zone.drag-over { border-color:#2d7a2d; background:#f0f9f0; }
+.upload-zone .upload-icon { font-size:40px; margin-bottom:8px; }
+.upload-zone h3 { font-size:14px; font-weight:700; color:#1a4a1a; margin-bottom:4px; }
+.upload-zone p  { font-size:12px; color:#6b7c6b; line-height:1.5; }
+#scanPreviewImg { display:none; max-height:200px; border-radius:10px; margin:0 auto 10px; max-width:100%; }
+
+.crop-select-row { margin-top:14px; }
+.crop-select-row label { font-size:12px; font-weight:600; color:#4a5a4a; display:block; margin-bottom:5px; }
+.crop-select-row select {
+  width:100%; padding:9px 12px; border:1.5px solid #d0dcd0;
+  border-radius:10px; font-size:13px; color:#1a2e1a;
+  background:#fff; outline:none; transition:border .2s;
+}
+.crop-select-row select:focus { border-color:#2d7a2d; }
+
+.btn-analyze {
+  width:100%; margin-top:14px; padding:12px;
+  background:linear-gradient(135deg,#2d7a2d,#1a5c1a);
+  color:#fff; border:none; border-radius:12px;
+  font-size:15px; font-weight:700; cursor:pointer;
+  transition:transform .15s, opacity .2s; font-family:'Sora',sans-serif;
+}
+.btn-analyze:hover { transform:translateY(-1px); }
+.btn-analyze:disabled { opacity:.55; cursor:not-allowed; transform:none; }
+
+.scan-history-card {
+  background:#fff; border-radius:16px; border:1.5px solid #e0e8d8;
+  padding:18px; min-width:220px; max-width:280px;
+}
+.scan-history-card h3 { font-size:14px; font-weight:700; color:#1a4a1a; margin-bottom:12px; }
+.history-list { display:flex; flex-direction:column; gap:10px; }
+.history-item {
+  display:flex; align-items:center; gap:10px;
+  padding:8px; border-radius:10px; background:#f8fdf8;
+  border:1px solid #e0e8d8;
+}
+.history-thumb { width:44px; height:44px; border-radius:8px; object-fit:cover; flex-shrink:0; }
+.history-disease { font-size:13px; font-weight:600; color:#1a2e1a; }
+.history-meta { font-size:11px; color:#6b7c6b; }
+.history-badge {
+  display:inline-block; padding:2px 7px; border-radius:8px;
+  font-size:10px; font-weight:700; margin-top:2px;
+}
+.sev-high   { background:#ffebee; color:#c62828; }
+.sev-medium { background:#fff8e1; color:#f9a825; }
+.sev-low    { background:#e8f5e9; color:#2e7d32; }
+.sev-none   { background:#e0e0e0; color:#555; }
+.hint-text { font-size:12px; color:#6b7c6b; line-height:1.6; }
+
+/* Scan loading */
+.scan-loading {
+  display:none; flex-direction:column; align-items:center;
+  justify-content:center; padding:40px; text-align:center; gap:12px;
+}
+.scan-loading.show { display:flex; }
+.scan-spinner {
+  width:48px; height:48px; border:4px solid #e0e8d8;
+  border-top-color:#2d7a2d; border-radius:50%; animation:spin 1s linear infinite;
+}
+@keyframes spin { to{transform:rotate(360deg)} }
+.scan-loading p { font-size:14px; color:#4a5a4a; font-weight:500; }
+
+/* Disease result */
+.disease-result-area {
+  padding:0 16px 16px;
+}
+.disease-header-card {
+  background:#fff; border-radius:16px; border:1.5px solid #e0e8d8;
+  padding:18px; margin-bottom:12px;
+}
+.disease-hero { display:flex; gap:14px; align-items:flex-start; margin-bottom:12px; flex-wrap:wrap; }
+.disease-crop-img { width:90px; height:90px; border-radius:12px; object-fit:cover; border:2px solid #e0e8d8; flex-shrink:0; }
+.disease-main-info { flex:1; min-width:180px; }
+.disease-badges { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
+.badge {
+  padding:3px 10px; border-radius:10px; font-size:11px; font-weight:700;
+  background:#e8f5e9; color:#2e7d32; border:1px solid #c8e6c9;
+}
+.badge-sev-high   { background:#ffebee; color:#c62828; border-color:#ffcdd2; }
+.badge-sev-medium { background:#fff8e1; color:#f57f17; border-color:#ffe082; }
+.badge-sev-low    { background:#e8f5e9; color:#2e7d32; border-color:#c8e6c9; }
+.badge-urgency    { background:#fce4ec; color:#880e4f; border-color:#f8bbd0; }
+.disease-name { font-size:20px; font-weight:800; color:#1a2e1a; font-family:'Sora',sans-serif; }
+.scientific-name { font-size:12px; color:#6b7c6b; font-style:italic; margin-bottom:6px; }
+.affected-tag { background:#fff3e0; color:#e65100; padding:2px 8px; border-radius:6px; font-size:12px; font-weight:600; }
+.conf-row { display:flex; align-items:center; justify-content:space-between; margin:8px 0 4px; }
+.conf-bar { background:#e0e8d8; border-radius:4px; height:6px; overflow:hidden; }
+.conf-fill { height:100%; background:linear-gradient(90deg,#2d7a2d,#69f0ae); border-radius:4px; transition:width .6s ease; }
+.disease-desc { font-size:13px; color:#4a5a4a; line-height:1.6; margin-bottom:10px; }
+.yield-loss-bar { background:#fff3e0; border-radius:10px; padding:8px 14px; display:flex; gap:8px; align-items:center; font-size:13px; font-weight:600; color:#e65100; }
+
+.info-card {
+  background:#fff; border-radius:14px; border:1.5px solid #e0e8d8;
+  padding:16px; margin-bottom:12px;
+}
+.info-card-title { font-size:14px; font-weight:700; color:#1a4a1a; margin-bottom:12px; }
+.symptom-list, .prevention-list { list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:8px; }
+.symptom-list li, .prevention-list li {
+  padding:8px 12px; background:#f8fdf8; border-radius:8px;
+  border-left:3px solid #2d7a2d; font-size:13px; color:#2a3a2a;
+}
+.recovery-list { padding-left:20px; margin:0; display:flex; flex-direction:column; gap:8px; }
+.recovery-list li { font-size:13px; color:#2a3a2a; line-height:1.5; padding:4px 0; }
+.medicine-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:10px; }
+.medicine-card {
+  background:#f0f7f0; border-radius:10px; padding:12px;
+  border:1px solid #c8e0c8;
+}
+.med-name { font-size:13px; font-weight:700; color:#1a4a1a; margin-bottom:4px; }
+.med-type { display:inline-block; font-size:10px; font-weight:700; padding:2px 7px; border-radius:6px; background:#e8f5e9; color:#2e7d32; margin-bottom:6px; }
+.med-type.pesticide { background:#fff3e0; color:#e65100; }
+.med-type.bactericide { background:#e3f2fd; color:#1565c0; }
+.med-type.organic { background:#f3e5f5; color:#6a1b9a; }
+.med-detail { font-size:12px; color:#4a5a4a; margin-top:3px; }
+.organic-box { background:#f3e5f5; border-radius:10px; padding:12px; font-size:13px; color:#4a1b9a; border-left:3px solid #7b1fa2; }
+
+.healthy-banner {
+  background:linear-gradient(135deg,#e8f5e9,#f1f8e9);
+  border-radius:16px; padding:32px; text-align:center;
+  border:2px solid #c8e6c9; margin-bottom:12px;
+}
+.healthy-banner .big-icon { font-size:52px; margin-bottom:10px; }
+.healthy-banner h2 { font-family:'Sora',sans-serif; color:#2e7d32; margin-bottom:8px; }
+.healthy-banner p  { color:#4a5a4a; font-size:14px; }
+
+@media(max-width:600px) {
+  .msg-bubble { max-width:88%; }
+  .scan-history-card { max-width:100%; }
+  .scan-top { flex-direction:column; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="chat-page">
+
+  <!-- Header -->
+  <div class="chat-header">
+    <div class="chat-avatar">🌾</div>
+    <div class="chat-header-info">
+      <h2>FarmAI Assistant</h2>
+      <p><span class="online-dot"></span>Chat · Disease Detection · Crop Expert</p>
+    </div>
+    <!-- Mode tabs -->
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tabChat"   onclick="switchMode('chat')">💬 Chat</button>
+      <button class="mode-tab"        id="tabDisease" onclick="switchMode('disease')">🔬 Disease Scan</button>
+    </div>
+    <!-- Voice lang pills -->
+    <div class="header-lang-pills">
+      <button class="h-lang-pill active" onclick="setVoiceLang('mr-IN',this)">मराठी</button>
+      <button class="h-lang-pill" onclick="setVoiceLang('hi-IN',this)">हिंदी</button>
+      <button class="h-lang-pill" onclick="setVoiceLang('en-IN',this)">EN</button>
+    </div>
+  </div>
+
+  <!-- Auto-speak toggle (chat mode only) -->
+  <div class="auto-speak-row" id="autoSpeakRow">
+    <div class="toggle-switch" id="autoSpeakToggle" onclick="toggleAutoSpeak()">
+      <div class="toggle-knob"></div>
+    </div>
+    <span class="auto-speak-label">🔊 Auto-speak AI replies / AI उत्तर आपोआप वाचा</span>
+  </div>
+
+  <!-- Quick chips (chat mode only) -->
+  <div class="chips-bar" id="chipsBar">
+    <div class="chip" onclick="switchMode('disease')">🔬 Scan crop disease</div>
+    <div class="chip" onclick="sendChip(this)">🧅 Onion disease treatment</div>
+    <div class="chip" onclick="sendChip(this)">🌦️ Best crops for Nashik</div>
+    <div class="chip" onclick="sendChip(this)">💰 PM-KISAN eligibility</div>
+    <div class="chip" onclick="sendChip(this)">💧 Drip irrigation tips</div>
+    <div class="chip" onclick="sendChip(this)">🐛 Pest control methods</div>
+    <div class="chip" onclick="sendChip(this)">🌱 Soil health improvement</div>
+  </div>
+
+  <!-- Listening banner -->
+  <div class="voice-banner" id="voiceBanner">
+    🎤 ऐकत आहे... बोला / Listening... Speak now
+  </div>
+
+  <!-- ═══════ CHAT PANEL ═══════ -->
+  <div class="chat-messages" id="chatMessages">
+    <div class="welcome-screen" id="welcomeScreen">
+      <div class="welcome-icon">🌾</div>
+      <h2>Namaste! मी FarmAI आहे</h2>
+      <p>Ask me anything about farming — or tap <strong>🔬 Disease Scan</strong> to diagnose your crop from a photo!<br><br>मराठी, हिंदी किंवा English मध्ये बोला! 🎤</p>
+    </div>
+  </div>
+
+  <!-- Image preview bar (chat mode) -->
+  <div class="img-preview-bar" id="imgPreviewBar">
+    <img class="img-thumb" id="imgThumb" src="" alt="attached">
+    <div style="flex:1;font-size:13px;color:#4a5a4a">
+      <div style="font-weight:600;color:#1a4a1a" id="imgFileName">photo.jpg</div>
+      <div style="color:#6b7c6b;font-size:12px">Send to analyze this crop</div>
+    </div>
+    <button class="img-remove" onclick="removeImage()">✕</button>
+  </div>
+
+  <!-- Chat input bar -->
+  <div class="chat-input-bar" id="chatInputBar">
+    <input type="file" id="fileInput" accept="image/*" style="display:none" onchange="handleImageAttach(event)">
+    <button class="input-attach-btn" onclick="document.getElementById('fileInput').click()" title="Attach photo">📷</button>
+    <button class="voice-input-btn" id="voiceMicBtn" onclick="toggleVoiceInput()" title="Speak">🎤</button>
+    <textarea class="chat-textarea" id="chatInput" rows="1"
+      placeholder="Type or 🎤 speak your question..."
+      onkeydown="handleKeyDown(event)" oninput="autoResize(this)"></textarea>
+    <button class="chat-send-btn" id="sendBtn" onclick="sendMessage()">➤</button>
+  </div>
+
+  <!-- ═══════ DISEASE SCAN PANEL ═══════ -->
+  <div class="disease-panel" id="diseasePanel">
+
+    <div class="scan-top">
+      <!-- Upload card -->
+      <div class="scan-upload-card">
+        <h3 style="font-size:15px;font-weight:800;color:#1a4a1a;font-family:'Sora',sans-serif;margin-bottom:14px">🔬 Upload Crop Photo</h3>
+        <div class="upload-zone" id="scanUploadZone" onclick="document.getElementById('scanFileInput').click()">
+          <input type="file" id="scanFileInput" accept="image/*" style="display:none" onchange="handleScanFile(event)">
+          <div id="scanPlaceholder">
+            <div class="upload-icon">📷</div>
+            <h3>Click or drag photo here</h3>
+            <p>JPG, PNG, WEBP · Max 10MB<br>Close-up of affected leaves works best</p>
+          </div>
+          <img id="scanPreviewImg" src="" alt="preview">
+        </div>
+
+        <div class="crop-select-row">
+          <label>Crop Type (optional — helps accuracy)</label>
+          <select id="scanCropType">
+            <option value="">Auto-detect from image</option>
+            <option>Tomato / टोमॅटो</option>
+            <option>Onion / कांदा</option>
+            <option>Wheat / गहू</option>
+            <option>Rice / तांदूळ</option>
+            <option>Sugarcane / ऊस</option>
+            <option>Cotton / कापूस</option>
+            <option>Soybean / सोयाबीन</option>
+            <option>Grapes / द्राक्षे</option>
+            <option>Potato / बटाटा</option>
+            <option>Chilli / मिरची</option>
+            <option>Banana / केळी</option>
+            <option>Mango / आंबा</option>
+            <option>Maize / मका</option>
+            <option>Groundnut / भुईमूग</option>
+          </select>
+        </div>
+
+        <button class="btn-analyze" id="scanAnalyzeBtn" onclick="runDiseaseAnalyze()" disabled>
+          🔬 Analyze with AI
+        </button>
+
+        <div style="margin-top:12px;background:#fff3e0;border-radius:10px;padding:10px 14px">
+          <div style="font-size:12px;font-weight:700;color:#e65100;margin-bottom:6px">📸 Photo Tips</div>
+          <ul style="font-size:12px;color:#5a4a3a;padding-left:16px;margin:0;line-height:1.8">
+            <li>Close-up of affected leaf or stem</li>
+            <li>Use natural daylight, avoid flash</li>
+            <li>Show both healthy &amp; affected parts</li>
+            <li>Keep camera steady for clear focus</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Scan history -->
+      <div class="scan-history-card">
+        <h3>🕒 Recent Scans</h3>
+        {% if not session.user_id %}
+          <p class="hint-text"><a href="{{ url_for('auth.login') }}">Login</a> to save your scan history.</p>
+        {% elif scans %}
+          <div class="history-list">
+            {% for s in scans %}
+            <div class="history-item">
+              <img src="{{ url_for('static', filename=s.image_path) }}" alt="scan" class="history-thumb">
+              <div>
+                <div class="history-disease">{{ s.disease_name or 'Unknown' }}</div>
+                <div class="history-meta">{{ s.crop_type }} · {{ s.scanned_at.strftime('%d %b') }}</div>
+                <span class="history-badge sev-{{ (s.severity or 'low')|lower }}">{{ s.severity or 'N/A' }}</span>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="hint-text">No scans yet. Upload your first crop photo!</p>
+        {% endif %}
+
+        <div style="margin-top:16px;padding-top:14px;border-top:1px solid #e0e8d8">
+          <div style="font-size:13px;font-weight:700;color:#1a4a1a;margin-bottom:8px">💊 Common Medicines</div>
+          <ul style="font-size:12px;color:#4a5a4a;padding-left:16px;margin:0;line-height:1.9">
+            <li><b>Mancozeb 75% WP</b> — Fungal</li>
+            <li><b>Copper Oxychloride</b> — Bacterial</li>
+            <li><b>Imidacloprid</b> — Insects</li>
+            <li><b>Trichoderma</b> — Organic soil</li>
+            <li><b>Neem Oil</b> — All-purpose organic</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading spinner -->
+    <div class="scan-loading" id="scanLoading">
+      <div class="scan-spinner"></div>
+      <p>🤖 AI is analyzing your crop...<br>यामध्ये काही सेकंद लागतात</p>
+    </div>
+
+    <!-- Result area -->
+    <div class="disease-result-area" id="diseaseResultArea" style="display:none">
+
+      <!-- Speak result button -->
+      <div style="text-align:right;margin-bottom:10px">
+        <button class="msg-speak-btn" id="speakResultBtn" onclick="speakScanResult()">🔊 ऐका / Listen to Result</button>
+      </div>
+
+      <!-- Healthy -->
+      <div id="healthyBanner" style="display:none">
+        <div class="healthy-banner">
+          <div class="big-icon">✅</div>
+          <h2>Your Crop Looks Healthy!</h2>
+          <p id="healthyDesc">No disease detected. Keep following good farming practices.</p>
+        </div>
+      </div>
+
+      <!-- Disease detected -->
+      <div id="diseaseResultCards" style="display:none">
+        <div class="disease-header-card">
+          <div class="disease-hero">
+            <img id="resultCropImg" class="disease-crop-img" src="" alt="crop">
+            <div class="disease-main-info">
+              <div class="disease-badges">
+                <span class="badge" id="cropBadge">🌱 Crop</span>
+                <span class="badge" id="severityBadge">Severity</span>
+                <span class="badge badge-urgency" id="urgencyBadge">Urgency</span>
+              </div>
+              <div class="disease-name" id="diseaseName"></div>
+              <div class="scientific-name" id="scientificName"></div>
+              <div style="margin-bottom:8px">
+                <span style="font-size:12px;color:#6b7c6b">Affected: </span>
+                <span class="affected-tag" id="affectedParts"></span>
+              </div>
+              <div class="conf-row">
+                <span style="font-size:12px;color:#6b7c6b">AI Confidence</span>
+                <span id="confVal" style="font-size:13px;font-weight:700;color:#2d7a2d"></span>
+              </div>
+              <div class="conf-bar"><div class="conf-fill" id="confFill" style="width:0%"></div></div>
+            </div>
+          </div>
+          <p class="disease-desc" id="diseaseDesc"></p>
+          <div class="yield-loss-bar" id="yieldLossBar">
+            <span>📉</span><span id="yieldLossText"></span>
+          </div>
+        </div>
+
+        <div class="info-card">
+          <div class="info-card-title">🔍 Symptoms to Look For</div>
+          <ul class="symptom-list" id="symptomList"></ul>
+        </div>
+
+        <div class="info-card">
+          <div class="info-card-title">🛠️ Recovery Steps</div>
+          <ol class="recovery-list" id="recoveryList"></ol>
+        </div>
+
+        <div class="info-card">
+          <div class="info-card-title">💊 Recommended Medicines</div>
+          <div class="medicine-grid" id="medicineGrid"></div>
+          <div style="margin-top:16px">
+            <div style="font-size:14px;font-weight:700;color:#2e7d32;margin-bottom:8px">🌿 Home / Organic Remedy</div>
+            <div class="organic-box" id="organicRemedy"></div>
+          </div>
+        </div>
+
+        <div class="info-card">
+          <div class="info-card-title">🛡️ Prevention for Next Season</div>
+          <ul class="prevention-list" id="preventionList"></ul>
+        </div>
+
+        <!-- Ask chatbot button -->
+        <div style="padding:0 0 20px;text-align:center">
+          <button onclick="askChatbotAboutDisease()" style="background:linear-gradient(135deg,#2d7a2d,#1a5c1a);color:#fff;border:none;border-radius:12px;padding:12px 24px;font-size:14px;font-weight:700;cursor:pointer;font-family:'Sora',sans-serif">
+            💬 Ask AI more questions about this disease
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end disease-panel -->
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js"></script>
+<script>
+// ── State ─────────────────────────────────
+var conversationHistory = [];
+var attachedImage       = null;
+var isStreaming         = false;
+var voiceLang           = 'mr-IN';  // default Marathi
+var recognition         = null;
+var isListening         = false;
+var autoSpeak           = false;
+var currentSpeaking     = null;
+var currentMode         = 'chat';
+var lastScanResultText  = '';
+var scanUploadedSrc     = '';
+var scanFile            = null;
+
+// ── Mode switching ─────────────────────────
+function switchMode(mode) {
+  currentMode = mode;
+  var isChat = mode === 'chat';
+  document.getElementById('chatMessages').style.display   = isChat ? 'flex' : 'none';
+  document.getElementById('imgPreviewBar').style.display  = 'none';
+  document.getElementById('chatInputBar').style.display   = isChat ? 'flex' : 'none';
+  document.getElementById('autoSpeakRow').style.display   = isChat ? 'flex' : 'none';
+  document.getElementById('chipsBar').style.display       = isChat ? 'flex' : 'none';
+  document.getElementById('voiceBanner').style.display    = 'none';
+  document.getElementById('diseasePanel').style.display   = isChat ? 'none' : 'flex';
+  document.getElementById('tabChat').classList.toggle('active',    isChat);
+  document.getElementById('tabDisease').classList.toggle('active', !isChat);
+  if (!isChat) document.getElementById('scanLoading').classList.remove('show');
+}
+
+// ── Voice language ─────────────────────────
+function setVoiceLang(lang, btn) {
+  voiceLang = lang;
+  document.querySelectorAll('.h-lang-pill').forEach(function(b) { b.classList.remove('active'); });
+  btn.classList.add('active');
+}
+
+// ── Auto-speak toggle ──────────────────────
+function toggleAutoSpeak() {
+  autoSpeak = !autoSpeak;
+  document.getElementById('autoSpeakToggle').classList.toggle('on', autoSpeak);
+}
+
+// ── Helpers ────────────────────────────────
+function getTime() { return new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}); }
+function scrollToBottom() { var el=document.getElementById('chatMessages'); el.scrollTop=el.scrollHeight; }
+function hideWelcome() { var w=document.getElementById('welcomeScreen'); if(w) w.style.display='none'; }
+function autoResize(el) { el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,110)+'px'; }
+
+// ── Chat: image attach ──────────────────────
+function handleImageAttach(event) {
+  var file = event.target.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    var dataUrl = e.target.result;
+    attachedImage = { data: dataUrl.split(',')[1], type: file.type, name: file.name, preview: dataUrl };
+    document.getElementById('imgThumb').src = dataUrl;
+    document.getElementById('imgFileName').textContent = file.name;
+    document.getElementById('imgPreviewBar').classList.add('show');
+    document.getElementById('chatInput').placeholder = 'Ask about this crop or press send...';
+  };
+  reader.readAsDataURL(file);
+  event.target.value = '';
+}
+
+function removeImage() {
+  attachedImage = null;
+  document.getElementById('imgPreviewBar').classList.remove('show');
+  document.getElementById('chatInput').placeholder = 'Type or 🎤 speak your question...';
+}
+
+// ── Add message bubble ──────────────────────
+function addMessage(role, text, imgPreview) {
+  hideWelcome();
+  var messages  = document.getElementById('chatMessages');
+  var row       = document.createElement('div');
+  row.className = 'msg-row ' + role;
+
+  var av = document.createElement('div');
+  av.className = 'msg-avatar ' + (role==='bot' ? 'bot-av' : 'user-av');
+  av.textContent = role==='bot' ? '🌾' : '👤';
+
+  var bubble = document.createElement('div');
+  bubble.className = 'msg-bubble ' + role;
+
+  if (imgPreview) {
+    var img = document.createElement('img');
+    img.src = imgPreview; img.className = 'chat-img-preview';
+    bubble.appendChild(img);
+  }
+
+  var contentDiv = document.createElement('div');
+  if (role==='bot' && typeof marked !== 'undefined') {
+    contentDiv.innerHTML = marked.parse(text||'');
+  } else {
+    contentDiv.textContent = text||'';
+  }
+  bubble.appendChild(contentDiv);
+
+  var timeDiv = document.createElement('div');
+  timeDiv.className = 'msg-time';
+  timeDiv.textContent = getTime();
+
+  if (role === 'bot') {
+    var speakBtn = document.createElement('button');
+    speakBtn.className = 'msg-speak-btn';
+    speakBtn.innerHTML = '🔊 ऐका / Listen';
+    speakBtn.onclick = function() { speakText(contentDiv.textContent, speakBtn); };
+    bubble.appendChild(speakBtn);
+  }
+
+  bubble.appendChild(timeDiv);
+  row.appendChild(av);
+  row.appendChild(bubble);
+  messages.appendChild(row);
+  scrollToBottom();
+  return { row, bubble, contentDiv };
+}
+
+function showTyping() {
+  hideWelcome();
+  var messages = document.getElementById('chatMessages');
+  var row = document.createElement('div');
+  row.id = 'typingRow'; row.className = 'msg-row bot';
+  row.innerHTML = '<div class="msg-avatar bot-av">🌾</div><div class="msg-bubble bot"><div class="typing-dots"><span></span><span></span><span></span></div></div>';
+  messages.appendChild(row);
+  scrollToBottom();
+}
+function hideTyping() { var t=document.getElementById('typingRow'); if(t) t.remove(); }
+
+function sendChip(el) {
+  document.getElementById('chatInput').value = el.textContent.replace(/^[^\w\s]*\s*/,'').trim();
+  sendMessage();
+}
+function handleKeyDown(e) {
+  if (e.key==='Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+// ── Main chat send ─────────────────────────
+async function sendMessage() {
+  if (isStreaming) return;
+  var input   = document.getElementById('chatInput');
+  var text    = input.value.trim();
+  var imgData = attachedImage;
+  if (!text && !imgData) return;
+
+  var userText = text || (imgData ? 'Analyze this crop photo and diagnose the disease' : '');
+  addMessage('user', userText, imgData ? imgData.preview : null);
+  conversationHistory.push({ role:'user', content:userText });
+
+  input.value = ''; input.style.height = 'auto';
+  removeImage();
+  document.getElementById('sendBtn').disabled = true;
+  isStreaming = true;
+  showTyping();
+
+  try {
+    var res = await fetch('/chatbot/chat', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        messages:    conversationHistory.slice(-12),
+        image_data:  imgData ? imgData.data : null,
+        image_type:  imgData ? imgData.type : null,
+        active_lang: voiceLang === 'mr-IN' ? 'mr' : voiceLang === 'hi-IN' ? 'hi' : 'en',
+        voice_lang:  voiceLang
+      })
+    });
+
+    hideTyping();
+    var { contentDiv } = addMessage('bot', '');
+    var fullText = '';
+
+    var reader  = res.body.getReader();
+    var decoder = new TextDecoder();
+
+    while (true) {
+      var { done, value } = await reader.read();
+      if (done) break;
+      var chunk = decoder.decode(value);
+      for (var line of chunk.split('\n')) {
+        if (!line.startsWith('data: ')) continue;
+        var dataStr = line.slice(6).trim();
+        if (dataStr === '[DONE]') break;
+        try {
+          var parsed = JSON.parse(dataStr);
+          if (parsed.error) { contentDiv.textContent = '⚠️ Error: ' + parsed.error; break; }
+          if (parsed.text)  {
+            fullText += parsed.text;
+            contentDiv.innerHTML = typeof marked !== 'undefined' ? marked.parse(fullText) : fullText;
+            scrollToBottom();
+          }
+        } catch(e) {}
+      }
+    }
+
+    conversationHistory.push({ role:'assistant', content:fullText });
+    if (autoSpeak && fullText) {
+      var speakBtn = contentDiv.parentElement.querySelector('.msg-speak-btn');
+      speakText(fullText, speakBtn);
+    }
+  } catch(e) {
+    hideTyping();
+    addMessage('bot', '⚠️ Something went wrong. Please check your connection and try again.');
+  }
+
+  isStreaming = false;
+  document.getElementById('sendBtn').disabled = false;
+  input.focus();
+}
+
+// ═══════════════════════════════════════════
+// DISEASE SCAN PANEL LOGIC
+// ═══════════════════════════════════════════
+function handleScanFile(event) {
+  var file = event.target.files[0];
+  if (!file) return;
+  scanFile = file;  // save reference BEFORE clearing input
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    scanUploadedSrc = e.target.result;
+    var img = document.getElementById('scanPreviewImg');
+    img.src = scanUploadedSrc;
+    img.style.display = 'block';
+    document.getElementById('scanPlaceholder').style.display = 'none';
+    document.getElementById('diseaseResultArea').style.display = 'none';
+    document.getElementById('scanAnalyzeBtn').disabled = false;
+  };
+  reader.readAsDataURL(file);
+  // Do NOT reset event.target.value here — it clears files[] which we need
+}
+
+// Drag & drop on scan upload zone
+(function() {
+  var zone = document.getElementById('scanUploadZone');
+  zone.addEventListener('dragover',  function(e) { e.preventDefault(); zone.classList.add('drag-over'); });
+  zone.addEventListener('dragleave', function()  { zone.classList.remove('drag-over'); });
+  zone.addEventListener('drop',      function(e) {
+    e.preventDefault(); zone.classList.remove('drag-over');
+    var file = e.dataTransfer.files[0];
+    if (file) {
+      scanFile = file;
+      handleScanFile({ target: { files: [file] } });
+    }
+  });
+})();
+
+function getLang() {
+  if (voiceLang === 'mr-IN') return 'mr';
+  if (voiceLang === 'hi-IN') return 'hi';
+  return 'en';
+}
+
+async function runDiseaseAnalyze() {
+  if (!scanFile) {
+    alert('Please upload a crop photo first.');
+    return;
+  }
+
+  var btn = document.getElementById('scanAnalyzeBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Analyzing...';
+  document.getElementById('scanLoading').classList.add('show');
+  document.getElementById('diseaseResultArea').style.display = 'none';
+
+  var formData = new FormData();
+  formData.append('image', scanFile);  // always use the stored File object
+  var cropVal = document.getElementById('scanCropType').value;
+  if (cropVal) formData.append('crop_type', cropVal.split(' /')[0]);
+  formData.append('lang', getLang());
+
+  try {
+    var res  = await fetch('/disease/analyze', { method:'POST', body:formData });
+    var data = await res.json();
+
+    document.getElementById('scanLoading').classList.remove('show');
+    document.getElementById('diseaseResultArea').style.display = 'block';
+
+    if (!data.success) {
+      alert('Error: ' + (data.message || 'Analysis failed'));
+      return;
+    }
+
+    renderDiseaseResult(data);
+
+  } catch(e) {
+    document.getElementById('scanLoading').classList.remove('show');
+    alert('Network error. Please try again.');
+  }
+
+  btn.disabled = false;
+  btn.textContent = '🔬 Analyze Again';
+}
+
+function renderDiseaseResult(data) {
+  var isHealthy = !data.disease || data.disease.toLowerCase().includes('no disease') || data.severity === 'None';
+
+  document.getElementById('healthyBanner').style.display      = isHealthy ? 'block' : 'none';
+  document.getElementById('diseaseResultCards').style.display = isHealthy ? 'none'  : 'block';
+
+  if (isHealthy) {
+    document.getElementById('healthyDesc').textContent = data.description || 'No disease detected. Keep following good farming practices.';
+    lastScanResultText = data.description || '';
+    return;
+  }
+
+  // Set crop image
+  document.getElementById('resultCropImg').src = scanUploadedSrc || '';
+
+  // Badges
+  var sev = (data.severity || '').toLowerCase();
+  document.getElementById('cropBadge').textContent     = '🌱 ' + (data.crop_detected || 'Crop');
+  document.getElementById('severityBadge').textContent = (sev === 'high' ? '🔴' : sev === 'medium' ? '🟡' : '🟢') + ' ' + (data.severity || '') + ' Severity';
+  document.getElementById('severityBadge').className   = 'badge badge-sev-' + sev;
+  document.getElementById('urgencyBadge').textContent  = '⚡ ' + (data.urgency || '');
+
+  document.getElementById('diseaseName').textContent    = data.disease || '';
+  document.getElementById('scientificName').textContent = data.scientific_name || '';
+  document.getElementById('affectedParts').textContent  = data.affected_parts || '';
+  document.getElementById('diseaseDesc').textContent    = data.description || '';
+
+  var conf = data.confidence || 0;
+  document.getElementById('confVal').textContent      = conf + '%';
+  document.getElementById('confFill').style.width     = conf + '%';
+
+  document.getElementById('yieldLossText').textContent = 'Estimated yield loss: ' + (data.estimated_yield_loss || 'Unknown');
+
+  // Symptoms
+  var sList = document.getElementById('symptomList');
+  sList.innerHTML = '';
+  (data.symptoms || []).forEach(function(s) {
+    var li = document.createElement('li'); li.textContent = s; sList.appendChild(li);
+  });
+
+  // Recovery steps
+  var rList = document.getElementById('recoveryList');
+  rList.innerHTML = '';
+  (data.recovery_steps || []).forEach(function(s) {
+    var li = document.createElement('li'); li.textContent = s; rList.appendChild(li);
+  });
+
+  // Medicines
+  var mGrid = document.getElementById('medicineGrid');
+  mGrid.innerHTML = '';
+  (data.medicines || []).forEach(function(m) {
+    var t = (m.type || '').toLowerCase();
+    var card = document.createElement('div');
+    card.className = 'medicine-card';
+    card.innerHTML =
+      '<div class="med-name">' + (m.name||'') + '</div>' +
+      '<span class="med-type ' + t + '">' + (m.type||'') + '</span>' +
+      '<div class="med-detail">💊 ' + (m.dosage||'') + '</div>' +
+      '<div class="med-detail">🔄 ' + (m.frequency||'') + '</div>' +
+      '<div class="med-detail">🏪 ' + (m.availability||'') + '</div>';
+    mGrid.appendChild(card);
+  });
+
+  document.getElementById('organicRemedy').textContent = data.organic_remedy || '';
+
+  // Prevention
+  var pList = document.getElementById('preventionList');
+  pList.innerHTML = '';
+  (data.prevention_tips || []).forEach(function(s) {
+    var li = document.createElement('li'); li.textContent = s; pList.appendChild(li);
+  });
+
+  // Build text for speak
+  lastScanResultText = (data.disease || '') + '. ' + (data.description || '') + '. ' +
+    'Recovery: ' + (data.recovery_steps || []).join('. ');
+
+  document.getElementById('speakResultBtn').style.display = 'inline-flex';
+
+  // Scroll result into view
+  document.getElementById('diseaseResultArea').scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+function speakScanResult() {
+  if (lastScanResultText) speakText(lastScanResultText, document.getElementById('speakResultBtn'));
+}
+
+function askChatbotAboutDisease() {
+  var diseaseName = document.getElementById('diseaseName').textContent;
+  var crop        = document.getElementById('cropBadge').textContent.replace('🌱 ', '');
+  switchMode('chat');
+  document.getElementById('chatInput').value = 'Tell me more about ' + diseaseName + ' in ' + crop + '. What are additional prevention methods and when is the best time to spray medicines?';
+  sendMessage();
+}
+
+// ═══════════════════════════════════════════
+// VOICE INPUT
+// ═══════════════════════════════════════════
+function toggleVoiceInput() {
+  if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+    alert('Voice not supported in this browser.\nPlease use Chrome on Android or Windows PC.\n\nक्रोम ब्राउझर वापरा.');
+    return;
+  }
+  if (isListening) { stopVoiceInput(); } else { startVoiceInput(); }
+}
+
+function startVoiceInput() {
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  recognition = new SR();
+  recognition.lang = voiceLang; recognition.continuous = false; recognition.interimResults = true;
+  var micBtn = document.getElementById('voiceMicBtn');
+  var banner = document.getElementById('voiceBanner');
+  var input  = document.getElementById('chatInput');
+  recognition.onstart  = function() { isListening=true; micBtn.classList.add('listening'); micBtn.textContent='⏹'; banner.classList.add('show'); input.placeholder='🔴 ऐकत आहे... / Listening...'; };
+  recognition.onresult = function(event) { var t=''; for(var i=event.resultIndex;i<event.results.length;i++) t+=event.results[i][0].transcript; input.value=t; autoResize(input); };
+  recognition.onend    = function() { stopVoiceInput(); if(input.value.trim()) setTimeout(sendMessage,400); };
+  recognition.onerror  = function(e) { stopVoiceInput(); if(e.error!=='no-speech') addMessage('bot','⚠️ Voice error: '+e.error); };
+  recognition.start();
+}
+
+function stopVoiceInput() {
+  isListening=false;
+  if(recognition) { try{recognition.stop();}catch(e){} }
+  var micBtn=document.getElementById('voiceMicBtn');
+  var banner=document.getElementById('voiceBanner');
+  micBtn.classList.remove('listening'); micBtn.textContent='🎤';
+  banner.classList.remove('show');
+  document.getElementById('chatInput').placeholder='Type or 🎤 speak your question...';
+}
+
+// ═══════════════════════════════════════════
+// VOICE OUTPUT
+// ═══════════════════════════════════════════
+function speakText(text, btn) {
+  window.speechSynthesis.cancel();
+  if (currentSpeaking===btn && btn) {
+    btn.classList.remove('speaking');
+    btn.innerHTML='🔊 ऐका / Listen';
+    currentSpeaking=null; return;
+  }
+  document.querySelectorAll('.msg-speak-btn').forEach(function(b) { b.classList.remove('speaking'); b.innerHTML='🔊 ऐका / Listen'; });
+  var clean = text.replace(/#{1,6}\s/g,'').replace(/\*\*/g,'').replace(/\*/g,'').replace(/`/g,'').replace(/\n+/g,'. ').trim();
+  var utt   = new SpeechSynthesisUtterance(clean);
+  utt.lang  = voiceLang; utt.rate=0.88; utt.pitch=1; utt.volume=1;
+  var voices = window.speechSynthesis.getVoices();
+  var match  = voices.find(function(v){return v.lang===voiceLang;}) || voices.find(function(v){return v.lang.startsWith(voiceLang.split('-')[0]);});
+  if (match) utt.voice=match;
+  utt.onstart  = function() { currentSpeaking=btn; if(btn){btn.classList.add('speaking');btn.innerHTML='⏹ थांबवा / Stop';} };
+  utt.onend = utt.onerror = function() { currentSpeaking=null; if(btn){btn.classList.remove('speaking');btn.innerHTML='🔊 ऐका / Listen';} };
+  window.speechSynthesis.speak(utt);
+}
+window.speechSynthesis.onvoiceschanged = function() { window.speechSynthesis.getVoices(); };
+
+// Init
+conversationHistory = [];  // start empty — no fake messages in history
+</script>
+{% endblock %}
